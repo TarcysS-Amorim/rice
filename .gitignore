@@ -13,3 +13,6 @@
 # estado em runtime do Quickshell
 /quickshell/store/settings.json
 /quickshell/store/data.json
+
+# segredos locais (chaves de API), criado vazio pelo env.lua
+/hypr/hyprland/lua/secrets.lua

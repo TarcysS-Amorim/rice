@@ -247,3 +247,57 @@ antes quebraria os apps GTK.
   polkit do Quickshell entrar.
 - `kitty`: o `include colors.conf` entra no `~/.config/kitty/kitty.conf` na Fase 3, junto com
   o template do bnchroma.
+
+### Fase 2 — Hyprland (2026-11-20) ✅
+
+**Entregue**
+
+- `hypr/hyprland.lua` + `hypr/hyprland/lua/` portados do upstream (26 arquivos, cópia fiel
+  exceto onde marcado). Os `utils/` (dkjson, json, fuzzy, windows, workspaces) e as
+  `rules/` (layerrules, windowrules, workspacerules) foram copiados sem tocar.
+- `scripts/link-config` rodado: `~/.config/hypr/hyprland.lua` e `~/.config/hypr/hyprland`
+  agora apontam pro repo. O que havia antes virou `hyprland.lua.pre-rice` e
+  `hyprland.pre-rice` (os três `.bak-*` do usuário continuam onde estavam).
+
+**Adaptações (cada uma comentada no arquivo)**
+
+| Arquivo | O que mudou |
+|---|---|
+| `env.lua` | reescrito. Saíram os caminhos do Arch (`/usr/lib/qt6/bin`, `/usr/bin/vendor_perl`, `/opt/android-sdk`) e o PATH de desenvolvimento do autor (spicetify, pnpm, flutter, pub-cache, herd-lite). `BN_SCRIPTS` → `~/rice/scripts`. `QT_QPA_PLATFORMTHEME` → `qt6ct` (D10). `BROWSER` → `brave`. `XDG_MENU_PREFIX="arch-"` fora. `GTK_THEME=bn-adw` comentado até a Fase 3. Corrigido o `ELECTRO_OZONE_PLATFORM_HINT` do upstream para `ELECTRON_`. |
+| `monitors.lua` | ganhou um padrão com os monitores reais (DP-1 em retrato a `0x0`, HDMI-A-1 a `1080x0`) para quando `monitors.json` ainda estiver vazio. Sem isso o Hyprland subiria em automático e a AOC perderia a rotação. |
+| `config/input.lua` | teclado `br` (ABNT2). Mantidas as preferências que já eram desta máquina: `accel_profile="flat"`, `repeat_rate=40`, `repeat_delay=400`. Saíram `kb_variant="altgr-intl"`, `kb_options="caps:escape"` e `sensitivity`. |
+| `config/misc.lua` | `allow_session_lock_restore = true` (rede de segurança da Fase 6). |
+| `config/binds.lua` | `drag_center_window` comentado: **não existe no 0.55.4**, só no hyprland-git. |
+| `autostart.lua` | reescrito. Fora: `/usr/lib/xdg-desktop-portal`, `/usr/lib/gsd-rfkill`, kdeconnect, geary, tmux, todoist, `launch-geoclue` (D9), `xdg-desktop-portal-wallpaper-hypr`. Dentro: `hyprpolkitagent` (não é do upstream — lá o polkit é do Quickshell, que chega na Fase 5). `qs-nothp`, `wallwatch` e o `gtk-theme bn-adw` ficam comentados até a Fase 3; `hypridle` até a Fase 6. |
+| `keybindings.lua` | fora o `SUPER+SHIFT+RETURN` (era ghostty + tmux) e o `SUPER+SHIFT+T` (tradutor, fora do escopo). Novos: `SUPER+CONTROL+SHIFT+Q` = sair do Hyprland (o upstream não tem atalho de saída, usa o menu de energia do Quickshell) e `SUPER+ALT+M` = mangohud-toggle (nesta máquina era `SUPER+SHIFT+M`, que aqui é scratchpad). |
+
+**Validação**
+
+| Checagem | Resultado |
+|---|---|
+| `Hyprland --verify-config` | `config ok` — e confirmei que o verify **executa** os `require` (um erro de sintaxe plantado em `config/misc.lua` foi apontado com arquivo e linha) |
+| `hyprctl reload` | `ok`, nenhum erro no `hyprctl rollinglog` |
+| Monitores depois do reload | DP-1 `1920x1080@120` transform 1 em `0x0`; HDMI-A-1 `3440x1440@100` em `1080x0` — iguais a antes |
+| Atalhos carregados | 112 binds, 103 com descrição |
+| Atalhos adaptados | `mod=69 Q — Exit Hyprland`, `mod=72 M — Toggle MangoHud`, e `SUPER+SHIFT+T` ausente, como planejado |
+| Valores aplicados | `gaps_in 4`, `gaps_out 8`, `border_size 1`, `rounding 18`, `blur on`, `shadow on`, `kb_layout br`, `accel_profile flat`, `repeat_rate 40`, `allow_session_lock_restore true` |
+| Ciclo JSON → reload | escrever `decoration.json` com `blur.enabled=false` desligou o blur sozinho; restaurado em seguida. É o mecanismo de `SUPER+G`, `SUPER+X`, `SUPER+CONTROL+B` e do powersaver |
+| `gaps_out` em formato de tabela | `{top,bottom,left,right}` do `general.json` é aceito pelo `hl.config` no 0.55.4 (testado: virou `45 45 45 45`) |
+
+**P7 resolvida: fica no Hyprland 0.55.4.** Conferi uma a uma, contra
+`/run/current-system/sw/share/hypr/stubs/hl.meta.lua`, todas as chaves de config e todas as
+funções `hl.*` que o upstream usa (`get_config`, `gesture`, `window_rule`, `layer_rule`,
+`workspace_rule`, `monitor`, `notification`, `dsp.*`…). **Só `binds.drag_center_window` não
+existe** — está comentada. Não há motivo pra canal unstable.
+
+**Sobre o `colors.conf`** (item 3 do plano): o `~/.config/hypr/colors.conf` que o bnchroma gera
+em sintaxe hyprlang **não é lido por nada** na config Lua — as cores de borda do upstream são
+fixas (`rgba(FFFFFF4F)`). O único consumidor era o `hyprlock.conf`, descartado pela D2. Então
+o template `hypr` sai do `config.toml` do bnchroma na Fase 3.
+
+**O que ainda não está no ar**
+
+O bloco `hl.on("hyprland.start", ...)` só dispara no login, não no `hyprctl reload`. Deixei
+rodando à mão só o laço `inotifywait → hyprctl reload`, que é o que faz `SUPER+G` e `SUPER+X`
+funcionarem agora. `awww-daemon` e `udiskie` sobem no próximo login (não subi o `awww-daemon`
+à mão porque sem wallpaper definido — Fase 3 — ele só pintaria o fundo de preto).
