@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# ============================================================================
+# link-config — liga os diretórios deste repo no $HOME.
+#
+# Este port não usa home-manager (ver docs/ESTADO.md, D7), então o papel do
+# mkOutOfStoreSymlink é feito aqui: symlinks comuns apontando pro repo. Os
+# arquivos ficam editáveis ao vivo e graváveis, que é o que o Quickshell
+# (store/colors.json) e o bnchroma precisam.
+#
+# Rodar depois de cada fase que acrescente um diretório. É idempotente.
+# Nada é apagado: o que já existe e não é symlink nosso vira *.pre-rice.
+# ============================================================================
+set -euo pipefail
+
+repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+# origem (no repo) -> destino (no $HOME)
+links=(
+  "quickshell:$HOME/.config/quickshell"
+  "hypr/hyprland:$HOME/.config/hypr/hyprland"
+  "hypr/hyprland.lua:$HOME/.config/hypr/hyprland.lua"
+  "bnchroma:$HOME/.config/bnchroma"
+  "scripts:$HOME/.local/share/bnsplit/scripts"
+  "assets/themes/bn-adw:$HOME/.themes/bn-adw"
+)
+
+for entry in "${links[@]}"; do
+  origem="$repo/${entry%%:*}"
+  destino="${entry#*:}"
+
+  if [[ ! -e $origem ]]; then
+    printf 'pulando %s (ainda não existe neste repo)\n' "${entry%%:*}"
+    continue
+  fi
+
+  if [[ -L $destino && $(readlink -f -- "$destino") == "$(readlink -f -- "$origem")" ]]; then
+    printf 'ok      %s\n' "$destino"
+    continue
+  fi
+
+  if [[ -e $destino || -L $destino ]]; then
+    backup="$destino.pre-rice"
+    i=1
+    while [[ -e $backup ]]; do backup="$destino.pre-rice.$((i++))"; done
+    mv -- "$destino" "$backup"
+    printf 'backup  %s -> %s\n' "$destino" "$backup"
+  fi
+
+  mkdir -p -- "$(dirname -- "$destino")"
+  ln -s -- "$origem" "$destino"
+  printf 'ligado  %s -> %s\n' "$destino" "$origem"
+done
+
+# Diretórios graváveis que não vivem no repo (estão no .gitignore quando vivem).
+mkdir -p -- "$HOME/.config/hypr/hyprland/json"
+mkdir -p -- "$HOME/.local/state/bnsplit"
+mkdir -p -- "$HOME/.cache/bnsplit"
+mkdir -p -- "$HOME/Pictures/Wallpapers"
+
+printf '\npronto.\n'

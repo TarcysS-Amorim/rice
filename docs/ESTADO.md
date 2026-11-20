@@ -2,7 +2,7 @@
 
 > Mantido por mim (Claude Code). Atualizado ao fim de cada fase.
 
-**Fase atual:** 0 (reconhecimento) — concluída em 2026-11-20. Nada instalado nem alterado.
+**Fase atual:** 1 (base Nix) — concluída em 2026-11-20, aguardando o usuário aplicar.
 
 ---
 
@@ -194,3 +194,56 @@ Em aberto, decidir mais pra frente:
 - `docs/deps.md` escrito: todo pacote do `setup` classificado contra o canal 26.05.
 - Arquitetura do shell resumida (seção 4).
 - Perguntas P1, P2, P3 e P6 respondidas pelo usuário → decisões D7–D10.
+
+### Fase 1 — base Nix (2026-11-20) ✅
+
+Nada aplicado no sistema: só `nix-build` e `nixos-rebuild build`.
+
+**Entregue**
+
+- `nix/pkgs/bnchroma.nix` (0.2.1) e `nix/pkgs/bnclip.nix` (0.2.1), `buildRustPackage` com
+  `fetchFromGitHub` nos commits fixos. Ambos são Rust puro — o `image` do bnchroma entra com
+  `default-features = false`, então não há dependência de biblioteca C.
+  Hashes conferidos: src e `cargoHash` reais, nada de `fakeHash` sobrando.
+- `nix/rice-sistema.nix`: módulo NixOS com pacotes, fontes, serviços e variáveis de sessão.
+- `scripts/link-config`: cria os symlinks do `$HOME` pro repo (papel do `mkOutOfStoreSymlink`).
+  Idempotente; o que já existe e não é nosso vira `*.pre-rice`.
+- `assets/fonts/`: Google Sans Flex, Open Runde e Outfit copiadas do upstream (5,2 MB).
+  Só as **variáveis** — as estáticas do upstream registram "Google Sans Flex 24pt" e o
+  `Theme.qml` pede "Google Sans Flex".
+- `README.md` com crédito ao bnsplits, `LICENSE` (GPL-3.0) e `.gitignore`.
+
+**Validação**
+
+| Checagem | Resultado |
+|---|---|
+| `nix-instantiate --parse` nos 3 `.nix` | limpo |
+| `nix-build` bnchroma / bnclip | ok; `--help` dos dois roda |
+| `nixos-rebuild build` com o módulo importado | ok (`nixos-system-nixos-26.05.14234`) |
+| `quickshell --version` do build | `0.3.0 (revision tag-v0.3.0, distributed by Nixpkgs)` |
+| **`import Qt5Compat.GraphicalEffects`** | **carrega** — testado de verdade com um `shell.qml` mínimo; o override põe o `qt5compat` no `NIXPKGS_QT6_QML_IMPORT_PATH` do wrapper |
+| Famílias de fonte via `fc-query` | as 7 que o `Theme.qml` pede: Google Sans Flex, Roboto, Outfit, Open Runde, JetBrainsMono NF, Noto Color Emoji, Material Symbols Sharp |
+| Binários no `system-path` | bnchroma, bnclip, quickshell, qs, awww, qalc, jq, grim, wtype, hyprpicker, hyprsunset, ddcutil, udiskie, notify-send |
+
+A validação usou um `configuration.nix` descartável no scratchpad que importa
+`/etc/nixos/configuration.nix` + `nix/rice-sistema.nix`, pra não tocar em `/etc/nixos`.
+
+**O que o módulo liga de novo no sistema**
+
+`services.upower`, `services.power-profiles-daemon`, `services.udisks2`,
+`programs.gpu-screen-recorder`, `hardware.i2c` e o `fall` no grupo `i2c`.
+Conferido por eval: o `i2c` entra junto com `networkmanager wheel libvirtd`, não substitui.
+
+**Variáveis de sessão definidas:** `BN_SCRIPTS=/home/fall/rice/scripts`,
+`QT_QPA_PLATFORMTHEME=qt6ct`, `XCURSOR_THEME=Bibata-Modern-Ice`, `XCURSOR_SIZE=24`.
+O `GTK_THEME=bn-adw` do upstream **ainda não** entra — o tema só existe na Fase 3, e defini-lo
+antes quebraria os apps GTK.
+
+**Pendências que a Fase 1 deixa para as seguintes**
+
+- `python3Packages.opencv4` (~1 GB) entra pro `rect_detector.py`. Se pesar, tirar da lista.
+- Sem suporte a JXL no wallpaper: o `pillow-jxl-plugin` não existe no nixpkgs (ver `deps.md`).
+- `hyprpolkitagent` continua no `hyprland.nix` do usuário. Sai na Fase 5, quando o agente
+  polkit do Quickshell entrar.
+- `kitty`: o `include colors.conf` entra no `~/.config/kitty/kitty.conf` na Fase 3, junto com
+  o template do bnchroma.

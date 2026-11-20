@@ -9,3 +9,7 @@
 # saídas de build do nix
 /result
 /result-*
+
+# estado em runtime do Quickshell
+/quickshell/store/settings.json
+/quickshell/store/data.json
