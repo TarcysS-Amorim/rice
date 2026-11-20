@@ -137,6 +137,8 @@ Isso só aparece no log do `qs` (Fase 3). Se aparecer, a saída é corrigir o QM
 
 ---
 
+---
+
 ## 5. Decisões tomadas
 
 | # | Decisão | Motivo |
@@ -147,29 +149,40 @@ Isso só aparece no log do `qs` (Fase 3). Se aparecer, a saída é corrigir o QM
 | D4 | Google Sans, Rubik, Bebas Neue e 3270 **não** entram | o `Theme.qml` não as referencia |
 | D5 | `material-symbols` do nixpkgs serve | traz `MaterialSymbolsSharp`, a família pedida |
 | D6 | `python3Packages.opencv4` entra, mas isolado | ~1 GB só pro `rect_detector.py`; se incomodar, vira opcional |
+| **D7** | **Sem home-manager.** Pacotes em `environment.systemPackages`, via um `nix/rice-sistema.nix` importado pelo `configuration.nix`. Os diretórios vão pro `~/.config` por symlink comum apontando pro repo (no lugar do `mkOutOfStoreSymlink`, que é opção de HM). Fontes do nixpkgs via `fonts.packages`; as três do upstream em `~/.local/share/fonts` por symlink. | resposta do usuário (P1): não instalar camada nova; o Hyprland já lê Lua nativo sem HM |
+| **D8** | **Monitor principal da barra: `HDMI-A-1`** (Samsung ultrawide 3440x1440). `GlobalSettings.mainMonitor` fica configurável do mesmo jeito. | resposta do usuário (P2) |
+| **D9** | **Clima por coordenadas fixas** num arquivo de config local. Sai o `ip-api.com` por HTTP sem TLS e sai o `launch-geoclue`; `services.geoclue2` **não** entra. | resposta do usuário (P3) |
+| **D10** | **`QT_QPA_PLATFORMTHEME=qt6ct`** com `qt6Packages.qt6ct`. Sai o `kde` e o `kdePackages.plasma-integration`. | resposta do usuário (P4/P6) |
 
----
+### Consequências do D7 na estrutura do repo
+
+O `CLAUDE.md` descreve `nix/rice.nix` como módulo home-manager. Com o D7 vira:
+
+```
+nix/rice-sistema.nix   módulo NixOS, importado pelo /etc/nixos/configuration.nix
+nix/pkgs/              bnchroma.nix, bnclip.nix (iguais ao previsto)
+scripts/link-config    cria os symlinks ~/.config/{quickshell,hypr/hyprland,bnchroma} e
+                       ~/.local/share/bnsplit/scripts -> ~/rice/..., rodado uma vez pelo usuário
+```
+
+Validação da Fase 1 passa a ser `nixos-rebuild build -I nixos-config=...` em vez de `home-manager build`.
+O `~/.config/hypr/hyprland.lua` atual (e os 3 backups) ficam preservados — eu renomeio pra
+`hyprland.lua.pre-rice` antes de pôr o do port.
 
 ## 6. Pendências e perguntas
 
-Respostas necessárias antes da Fase 1. Detalhes no resumo da conversa.
+Respondidas na Fase 0: P1 → D7 · P2 → D8 · P3 → D9 · P6 → D10.
 
-- **P1 — home-manager.** Não existe. Instalar HM (standalone ou módulo do NixOS) ou fazer o port
-  sem HM, com os arquivos indo direto pro `~/.config` e os pacotes em `environment.systemPackages`?
-- **P2 — monitor principal da barra.** `HDMI-A-1` (Samsung ultrawide 3440x1440, é o que está em foco)
-  ou `DP-1` (AOC em retrato)?
-- **P3 — clima.** O upstream pega a localização em `ip-api.com` por HTTP sem TLS. Trocar por
-  coordenadas fixas num arquivo de config, ou ligar `services.geoclue2`?
-- **P4 — página Updates.** Sai de vez, ou vira uma página só de leitura com dados do Nix
-  (geração atual, data do canal)?
+Em aberto, decidir mais pra frente:
+
+- **P4 — página Updates.** Era pacman/`checkupdates`. **Proposta: remover.** Alternativa: página
+  só-leitura com geração atual e data do canal do Nix. Decidir na Fase 5.
 - **P5 — opcionais da Fase 7.** Quais entram: greeter greetd (hoje é GDM), calendário via
-  Evolution Data Server, cava, Todoist, Wallhaven/Unsplash?
-- **P6 — tema Qt.** O `env.lua` do upstream usa `QT_QPA_PLATFORMTHEME=kde`, que puxa
-  `kdePackages.plasma-integration` (pesado). Trocar por `qt6ct`, ou deixar sem?
-- **P7 — Hyprland 0.55.4.** O `PLANO.md` manda propor canal unstable se for < 0.57. Mas o canal
+  Evolution Data Server, cava, Todoist, Wallhaven/Unsplash. Decidir na Fase 7.
+- **P7 — Hyprland 0.55.4.** O `PLANO.md` manda propor canal unstable se for < 0.57, mas o canal
   já está em dia (nixpkgs = 0.55.4) e o Quickshell 0.3.0 tem todos os módulos. **Proposta:
-  ficar no 0.55.4** e só reavaliar se o `hyprctl`/`--verify-config` reclamar de alguma chave
-  do Lua do upstream (que é escrito pra hyprland-git).
+  ficar no 0.55.4** e só reavaliar se o `--verify-config` reclamar de alguma chave do Lua do
+  upstream (que é escrito pra hyprland-git). Decidir na Fase 2, com o log na mão.
 
 ---
 
@@ -180,3 +193,4 @@ Respostas necessárias antes da Fase 1. Detalhes no resumo da conversa.
 - `upstream/` clonado em `5b401d3eb3b50014e53a20cae03a6541e5f135c9` (204 MB, fora do git deste repo).
 - `docs/deps.md` escrito: todo pacote do `setup` classificado contra o canal 26.05.
 - Arquitetura do shell resumida (seção 4).
+- Perguntas P1, P2, P3 e P6 respondidas pelo usuário → decisões D7–D10.
