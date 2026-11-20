@@ -2,7 +2,7 @@
 
 > Mantido por mim (Claude Code). Atualizado ao fim de cada fase.
 
-**Fase atual:** 2 (Hyprland) — concluída e aplicada em 2026-11-20.
+**Fase atual:** 3 (cores, wallpaper e barra) — concluída e aplicada em 2026-11-20.
 
 ---
 
@@ -301,3 +301,106 @@ O bloco `hl.on("hyprland.start", ...)` só dispara no login, não no `hyprctl re
 rodando à mão só o laço `inotifywait → hyprctl reload`, que é o que faz `SUPER+G` e `SUPER+X`
 funcionarem agora. `awww-daemon` e `udiskie` sobem no próximo login (não subi o `awww-daemon`
 à mão porque sem wallpaper definido — Fase 3 — ele só pintaria o fundo de preto).
+
+### Fase 3 — cores, wallpaper e barra (2026-11-20) ✅
+
+**Entregue**
+
+- `bnchroma/config.toml` + 5 templates (quickshell, kitty, gtk-solid, gtk-xray, main-color).
+  Saíram ghostty, wezterm, obsidian, qt/Plasma e **hypr** (o `colors.conf` que ele gerava não
+  é lido por ninguém — ver Fase 2). O cava volta se a Fase 7 incluir o cava.
+- `assets/themes/bn-adw` (tema GTK3+GTK4) copiado do upstream. O bnchroma reescreve os
+  `colors-*.css` dele a cada troca de wallpaper, então **`git status` fica sujo depois de
+  trocar o papel de parede** — é esperado, não é bug.
+- `scripts/`: `select-wallpaper`, `wallwatch`, `recolor-adwaita`, `qs-nothp`.
+- `quickshell/` inteiro (149 QML, 27 mil linhas) com as adaptações abaixo.
+- `scripts/link-config` agora também garante o `include colors.conf` no `~/.config/kitty/kitty.conf`
+  e semeia o `store/settings.json` com `mainMonitor` na primeira execução.
+- `autostart.lua` e `env.lua` com as linhas da Fase 3 ligadas (`qs-nothp`, `wallwatch`,
+  `GTK_THEME=bn-adw`).
+
+**Adaptações de NixOS**
+
+| Onde | O quê |
+|---|---|
+| `scripts/mpris_players_processor.sh` | `/usr/bin/jq` → `jq` |
+| 5 scripts | shebangs `#!/bin/bash`, `#!/usr/bin/bash`, `#!/bin/sh` → `#!/usr/bin/env …` |
+| `recolor-adwaita` | ícones vêm de `/run/current-system/sw/share/icons`, não de `/usr/share`. E `cp --no-preserve=mode`: tudo que sai do `/nix/store` é só-leitura, então o segundo `cp -r … places` não conseguia escrever no diretório criado pelo primeiro, e o python não conseguia reescrever os SVGs |
+| `select-wallpaper` | saiu o `plasma-apply-colorscheme` (não há KDE; D10) |
+| `qs-nothp` | `/usr/bin/quickshell` → resolvido pelo PATH (o caminho do store muda a cada rebuild); `python` → `python3` |
+| `shell.qml` | a faxina de processos órfãos não procura mais o `inotifywait` do banco do pacman |
+| `nix/rice-sistema.nix` | acrescentado `gsettings-desktop-schemas` — sem ele o `gsettings` roda mas não acha esquema nenhum ("No schemas installed") e o `select-wallpaper` não troca gtk-theme/icon-theme |
+
+**Diferenças de API do Quickshell 0.3.0 (a primeira que o log acusou)**
+
+- `ScriptModel.comparisonMode` / `ObjectComparison` **não existem na 0.3.0** — conferido em
+  `src/core/scriptmodel.hpp`, que só tem `values` e `objectProp`. Era erro fatal: o shell não
+  carregava. Comentado nos 4 arquivos; com o `objectProp` que já estava lá a comparação segue
+  por chave, que é o equivalente.
+- `IpcHandler` com `signal` **funciona** na 0.3.0. A linha "Signal detected: wait" no log é um
+  `qmlDebug` do próprio Quickshell (`src/io/ipchandler.cpp:257`), não um problema.
+
+**Adaptações à máquina**
+
+- `ResourcesService`: o upstream fixa `hwmon4` (CPU) e `hwmon3` (GPU). A numeração do hwmon não
+  é estável e aqui o `hwmon4` é a pilha do mouse Bluetooth — por isso a barra mostrava **0 °C**.
+  Agora os caminhos são resolvidos pelo **nome** do sensor (`k10temp`, `amdgpu`).
+- `intel-rapl:0/energy_uj` é só-root neste kernel. O consumo em watts fica zerado e o FileView
+  vai com `printErrors: false` pra não encher o log a cada ciclo.
+- **Bateria escondida**, como o critério de aceite pede: o upstream pega `UPower.devices.values[0]`,
+  que num desktop é o primeiro periférico listado — aqui, `battery_hidpp_battery_0`, o mouse. A
+  barra mostrava "90". Agora a escolha é por `isLaptopBattery` (campo que o próprio Quickshell
+  documenta como "use this to check if your device is a valid battery"); num desktop dá `null`,
+  o módulo some e deixa de ocupar espaço no layout.
+
+**Dois bugs do upstream corrigidos de passagem** (não são questão de NixOS)
+
+1. `ControlCenterService.qml:434`: o `Connections` de `onIsRecordingChanged` apontava pro
+   `GlobalSettings`, mas `isRecording` é do `GlobalData`. O handler nunca disparava — o ícone de
+   gravação não se atualizava. O próprio Quickshell avisava no log.
+2. `Bar.qml` e `NotificationPopups.qml` liam `monitor.activeWorkspace.hasFullscreen` sem guarda,
+   e o monitor é `null` nos primeiros frames. Dava `TypeError` em todo início.
+
+**Segurança**
+
+- **D9 aplicada:** o `weather_fetcher.sh` não usa mais `http://ip-api.com/json` (HTTP sem TLS,
+  visível e adulterável por quem estiver no caminho). As coordenadas vêm de
+  `~/.config/rice/weather.conf`, criado na primeira execução. A previsão já era HTTPS
+  (`api.open-meteo.com`) e continua igual.
+- `lens.sh`: removido o modo `--legacy`, que subia o print pro **uguu.se** — host público, sem
+  autenticação — só pra devolver a URL ao Google Lens. Sobrou o POST direto.
+
+**Validação**
+
+| Checagem | Resultado |
+|---|---|
+| Log do `qs` | **zero erros**; sobra só o `qmlDebug` "Signal detected: wait" |
+| Pílulas de workspaces 1–9, ativo com destaque | ✅ |
+| Recursos (CPU %, temperatura, RAM) | ✅ `51% \| 70 °C \| 5.3 GiB` — a temperatura só funcionou depois do conserto do hwmon |
+| Mídia, data/hora **com segundos**, clima | ✅ |
+| Ícones do centro de controle | ✅ 13 ícones, conferidos contra `referencia/00-barra-zoom-2x.jpg` |
+| Bateria escondida | ✅ |
+| Barra no `HDMI-A-1` (D8) | ✅ `hyprctl layers`: `quickshell:bar` em `1080 0 3440 40` |
+| Trocar wallpaper retinge a barra | ✅ testado com um gradiente azul: `source` foi de `#5B423D` pra `#0B2C54` e a barra acompanhou **sem reiniciar o shell** (o `Theme.qml` observa o `colors.json`) |
+| `recolor-adwaita` | ✅ 204 SVGs repintados |
+| `wallwatch --refresh` | ✅ gera miniatura e `wallpapers.json` |
+| Clima com coordenadas locais | ✅ |
+
+**Pegadinha que vale lembrar:** o `qs ipc call` encontra a instância pelo **caminho da config**.
+Subir com `qs -p ~/rice/quickshell` registra em outro caminho e todos os `qs ipc call` dos
+atalhos falham com "No running instances". O jeito certo é `qs` sem argumento, usando o symlink
+`~/.config/quickshell` — que é o que o `qs-nothp` do autostart faz.
+
+**Problema em aberto para a Fase 8: o `qs` consome ~16–18% de CPU em repouso**, bem longe da
+meta de 2%. O que já apurei:
+
+- É a **thread principal do QML**, não a renderização: 2755 jiffies na main contra 121 na
+  `QSGRenderThread`.
+- **Não é a barra**: esconder a barra (`hideTopBar`) muda de 18,1% pra 16,4%.
+- **Não é o polling de recursos**: subir o timer de 1 s pra 10 s não mudou nada (17,4%).
+- **Não é enxurrada de eventos do Hyprland**: 6 eventos em 10 s.
+- Suspeito principal: o `AudioService.qml:177` roda `pw-dump -m | jq -c --unbuffered .` e dá
+  `JSON.parse` em tudo que sai. Medi **~18 KiB/s contínuos** mesmo **sem nenhum stream de áudio
+  ativo** (`wpctl status` com Streams vazio).
+- Ressalva: a máquina não estava ociosa de verdade durante as medições (Claude Code e Brave
+  abertos), então o número real em repouso deve ser menor.
