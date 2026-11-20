@@ -1,0 +1,177 @@
+# ============================================================================
+# rice-sistema.nix — módulo NixOS do port do shell bnsplits.
+#
+# Como entra no sistema (ver docs/ESTADO.md, decisão D7): este repo NÃO usa
+# home-manager. Tudo que é pacote vem por aqui, em environment.systemPackages
+# e fonts.packages; tudo que é arquivo de configuração vai pro $HOME por
+# symlink, criado pelo `scripts/link-config` deste repo.
+#
+# No /etc/nixos/configuration.nix, acrescente ao imports:
+#     /home/fall/rice/nix/rice-sistema.nix
+#
+# Este arquivo evita de propósito tudo que o ./hyprland.nix já define
+# (programs.hyprland, xdg.portal, security.polkit, kitty, wl-clipboard).
+# ============================================================================
+{ config, pkgs, lib, ... }:
+
+let
+  usuario = "fall";
+  repo = "/home/${usuario}/rice";
+
+  # --------------------------------------------------------------------------
+  # Quickshell. O derivation do nixpkgs (0.3.0) não traz qt6.qt5compat, e
+  # components/SymbolicIcon.qml importa Qt5Compat.GraphicalEffects — sem isso
+  # o shell nem carrega. O wrapQtAppsHook do pacote põe o módulo no
+  # QML_IMPORT_PATH a partir do buildInputs.
+  # --------------------------------------------------------------------------
+  quickshell = pkgs.quickshell.overrideAttrs (o: {
+    buildInputs = o.buildInputs ++ [ pkgs.qt6.qt5compat ];
+  });
+
+  # --------------------------------------------------------------------------
+  # Python dos scripts em quickshell/scripts/. O upstream pede também o
+  # python-pillow-jpegxl-plugin, que não existe no nixpkgs; o equivalente mais
+  # próximo é o jxlpy, de API diferente (ver docs/deps.md).
+  # O opencv4 é pesado (~1 GB) e só o rect_detector.py usa — está isolado na
+  # lista abaixo pra ficar fácil de tirar se incomodar.
+  # --------------------------------------------------------------------------
+  python = pkgs.python3.withPackages (ps: with ps; [
+    requests
+    watchdog
+    pillow
+    dbus-python
+    pygobject3
+    psutil
+    opencv4
+  ]);
+
+  # --------------------------------------------------------------------------
+  # Fontes que o Theme.qml pede e o nixpkgs não tem. Vieram do upstream pra
+  # assets/fonts/ — só as variáveis, que registram o nome de família certo
+  # ("Google Sans Flex", "Open Runde", "Outfit"); as estáticas do upstream
+  # registram "Google Sans Flex 24pt" e companhia, que o Theme não usa.
+  # Fonte não muda em runtime, então vai pro store mesmo (sem symlink).
+  # --------------------------------------------------------------------------
+  fontesDoUpstream = pkgs.runCommandLocal "rice-fontes" { } ''
+    mkdir -p $out/share/fonts/truetype $out/share/fonts/opentype
+    cp ${../assets/fonts}/GoogleSansFlex/*.ttf $out/share/fonts/truetype/
+    cp ${../assets/fonts}/Outfit/*.ttf         $out/share/fonts/truetype/
+    cp ${../assets/fonts}/OpenRunde/*.otf      $out/share/fonts/opentype/
+  '';
+
+  bnchroma = pkgs.callPackage ./pkgs/bnchroma.nix { };
+  bnclip = pkgs.callPackage ./pkgs/bnclip.nix { };
+in
+{
+  # ==========================================================================
+  # Serviços que as superfícies do shell consomem por D-Bus
+  # ==========================================================================
+
+  # Quickshell.Services.UPower — 6 QMLs importam. Num desktop sem bateria
+  # ainda é o que expõe o estado de energia e os dispositivos (mouse BT).
+  services.upower.enable = true;
+
+  # Base do modo powersaver (PowerProfilesService.qml).
+  services.power-profiles-daemon.enable = true;
+
+  # Montagem de mídia removível; o udiskie é o cliente de bandeja.
+  services.udisks2.enable = true;
+
+  # Gravação de tela. Precisa ser o módulo: só ele instala o wrapper com as
+  # capabilities necessárias pra captura sem root.
+  programs.gpu-screen-recorder.enable = true;
+
+  # ddcutil (brilho de monitor externo pelo OSD). Precisa do barramento I²C
+  # e do usuário no grupo i2c.
+  hardware.i2c.enable = true;
+  users.users.${usuario}.extraGroups = [ "i2c" ];
+
+  # ==========================================================================
+  # Variáveis de sessão
+  # ==========================================================================
+  environment.sessionVariables = {
+    # Onde ficam os scripts auxiliares ($BN_SCRIPTS no upstream). O env.lua do
+    # Hyprland repete isso na Fase 2, pra valer também em quem o Hyprland sobe.
+    BN_SCRIPTS = "${repo}/scripts";
+
+    # Decisão D10: qt6ct no lugar do "kde" do upstream, que arrastaria o
+    # kdePackages.plasma-integration junto.
+    QT_QPA_PLATFORMTHEME = "qt6ct";
+
+    XCURSOR_THEME = "Bibata-Modern-Ice";
+    XCURSOR_SIZE = "24";
+  };
+
+  # ==========================================================================
+  # Fontes
+  # ==========================================================================
+  fonts.packages = with pkgs; [
+    roboto                      # Theme.fontFamilies.text
+    noto-fonts
+    noto-fonts-color-emoji      # .emoji
+    nerd-fonts.jetbrains-mono   # .monospace ("JetBrainsMono NF")
+    material-symbols            # .material ("Material Symbols Sharp")
+    fontesDoUpstream            # .main, .runde, .outfit
+  ];
+
+  # ==========================================================================
+  # Pacotes
+  # ==========================================================================
+  environment.systemPackages = [
+    quickshell
+    python
+    bnchroma
+    bnclip
+  ] ++ (with pkgs; [
+    # --- wallpaper e cor ---
+    awww                  # ex-swww; o upstream usa `awww img --transition-type none`
+
+    # --- captura, OCR e imagem ---
+    grim
+    slurp
+    imagemagick
+    ffmpeg
+    tesseract             # já vem com o idioma eng
+    libjxl
+    file
+
+    # --- entrada e área de transferência ---
+    wtype                 # cola emoji/texto do launcher
+    # wl-clipboard já vem do ./hyprland.nix
+
+    # --- utilidades que os scripts e serviços chamam ---
+    jq                    # mpris_players_processor.sh
+    fd                    # busca de arquivos do launcher
+    fzf
+    inotify-tools         # dispara hyprctl reload quando os JSONs mudam
+    libnotify             # notify-send
+    libqalculate          # binário qalc, página calculadora
+    zenity
+    xdg-utils
+    glib                  # gsettings
+    dconf
+    procps
+    psmisc
+    iputils               # ping do módulo de rede
+    util-linux
+    zoxide
+
+    # --- hardware ---
+    brightnessctl
+    ddcutil
+    udiskie
+
+    # --- ecossistema Hyprland ---
+    hyprsunset            # filtro de luz azul do centro de controle
+    hyprpicker            # color picker
+    hyprshutdown
+    hypridle              # Fase 6
+
+    # --- tema ---
+    qt6Packages.qt6ct
+    papirus-icon-theme    # //@ pragma IconTheme Papirus-Dark
+    morewaita-icon-theme
+    adwaita-icon-theme
+    bibata-cursors
+  ]);
+}
