@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 CACHE_DIR="$HOME/.cache/bnsplit/weather"
-LOCATION_CACHE="$CACHE_DIR/location.cache"
+LOCATION_CACHE="$CACHE_DIR/location.cache"   # não é mais usado (ver get_location)
+LOCATION_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/rice/weather.conf"
 WEATHER_CACHE="$CACHE_DIR/weather.cache"
 OUTPUT_FILE="$HOME/.local/state/bnsplit/weather.json"
 CACHE_TTL=600
@@ -79,21 +80,34 @@ check_connection() {
   if ! ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then return 1; fi
 }
 
+# ADAPTADO (decisão D9): o upstream descobria a localização em
+# http://ip-api.com/json — HTTP sem TLS, ou seja, qualquer um no caminho vê e
+# pode trocar a resposta. Aqui as coordenadas vêm de um arquivo local. A
+# previsão em si já era HTTPS (api.open-meteo.com) e continua igual.
 get_location() {
-  if [[ -f "$LOCATION_CACHE" ]]; then
-    local now=$(date +%s)
-    local modified=$(stat -c %Y "$LOCATION_CACHE" 2>/dev/null)
-    if ((now - modified < CACHE_TTL)); then
-      cat "$LOCATION_CACHE"
-      return 0
-    fi
+  if [[ -f "$LOCATION_CONF" ]]; then
+    # shellcheck disable=SC1090
+    . "$LOCATION_CONF"
   fi
-  local location_data
-  if ! location_data=$(curl -s -f --max-time 5 "http://ip-api.com/json"); then
-    echo "Location service unavailable" >&2
-    return 1
+
+  if [[ -z "${LAT:-}" || -z "${LON:-}" ]]; then
+    mkdir -p "$(dirname "$LOCATION_CONF")"
+    cat >"$LOCATION_CONF" <<'CONF'
+# Coordenadas usadas pelo módulo de clima da barra.
+# Troque pelos valores da sua cidade — veja em https://open-meteo.com/en/docs
+# (ou em qualquer mapa: latitude primeiro, longitude depois, com ponto decimal).
+#
+# O padrão abaixo é São Paulo, escolhido só porque o fuso do sistema é
+# America/Sao_Paulo. Se você não mora lá, o clima da barra está errado.
+LAT=-23.5505
+LON=-46.6333
+CONF
+    echo "weather_fetcher: criei $LOCATION_CONF com São Paulo como padrão; edite com as suas coordenadas" >&2
+    LAT=-23.5505
+    LON=-46.6333
   fi
-  jq -r '"\(.lat),\(.lon)"' <<<"$location_data" | tee "$LOCATION_CACHE"
+
+  printf '%s,%s\n' "$LAT" "$LON"
 }
 
 assoc_to_json() {

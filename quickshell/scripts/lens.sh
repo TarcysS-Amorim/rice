@@ -1,16 +1,22 @@
 #!/usr/bin/env sh
-# usage: lens.sh [--legacy|--uguu] /path/to/image.png
-#   default  : auto-submitting local HTML page, POSTs straight to Google Lens
-#   --legacy : upload to uguu.se, then open Lens with uploadbyurl
+# usage: lens.sh /path/to/image.png
+#   POSTa a imagem direto pro Google Lens, por uma página HTML local.
+#
+# ADAPTADO: o modo --legacy/--uguu do upstream saiu. Ele subia o print pro
+# uguu.se — um host público de arquivos, sem autenticação e com link
+# adivinhável — e só então mandava a URL pro Lens. Um print pode ter qualquer
+# coisa na tela; o modo direto faz o mesmo trabalho sem passar por terceiro.
 
-mode=direct
 img=
 
 while [ $# -gt 0 ]; do
   case "$1" in
-  --legacy | --uguu) mode=legacy ;;
+  --legacy | --uguu)
+    echo "lens.sh: o modo --legacy foi removido neste port (subia o print pro uguu.se)" >&2
+    exit 2
+    ;;
   -h | --help)
-    sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,3p' "$0" | sed 's/^# \{0,1\}//'
     exit 0
     ;;
   --)
@@ -31,15 +37,6 @@ done
   echo "lens.sh: missing or invalid image path" >&2
   exit 2
 }
-
-if [ "$mode" = legacy ]; then
-  url=$(curl -sF "files[]=@$img" https://uguu.se/upload | jq -r '.files[0].url // empty')
-  [ -n "$url" ] || {
-    echo "lens.sh: uguu upload failed" >&2
-    exit 1
-  }
-  exec xdg-open "https://lens.google.com/uploadbyurl?url=$url"
-fi
 
 out=/tmp/bnsplit/screenshots/lens.html
 b64=$(base64 -w0 "$img")
