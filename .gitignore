@@ -1,0 +1,11 @@
+# clone do original, 204 MB, só leitura
+/upstream/
+
+# gerado em runtime pelo bnchroma e pelo Quickshell
+/quickshell/store/colors.json
+/quickshell/store/cache.json
+/hypr/hyprland/json/
+
+# saídas de build do nix
+/result
+/result-*
