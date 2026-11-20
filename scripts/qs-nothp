@@ -1,0 +1,39 @@
+#!/usr/bin/env sh
+
+# quickshell-nothp
+#
+# Starts quickshell with Transparent Huge Pages (THP) disabled for that
+# process only. Nothing system-wide changes, and other programs are untouched.
+#
+# Why: with THP set to "always" in the kernel, each thread's stack and
+# allocator area can get a full 2 MB huge page even if it only needs a few KB.
+# Quickshell has many threads, so the waste adds up. Disabling THP for this
+# process avoids that and lowers its RAM usage.
+#
+# How it works:
+#   1. python calls prctl(41, 1, 0, 0, 0)
+#        - 41 = PR_SET_THP_DISABLE (the "no huge pages for me" switch)
+#        - 1  = turn it on
+#   2. python then calls os.execvp, which replaces itself with quickshell.
+#      Python is gone afterward and only quickshell keeps running.
+#   3. The "no THP" flag is kept across that replacement, so quickshell
+#      starts with it already set.
+#
+# Usage: run this instead of quickshell. Any arguments are passed along,
+# e.g.  quickshell-nothp -c myconfig
+#
+# Check that it worked (should print "THP_enabled: 0"):
+#   grep THP_enabled /proc/$(pgrep -x quickshell)/status
+
+# ADAPTADO: no NixOS não existe /usr/bin/quickshell, e o caminho do store muda
+# a cada rebuild — então o binário é resolvido pelo PATH. Este script se chama
+# qs-nothp, nunca "quickshell", então não há risco de chamar a si mesmo.
+# O interpretador também vira python3: no NixOS não existe um "python" solto.
+QUICKSHELL=$(command -v quickshell) || {
+  echo "qs-nothp: quickshell nao esta no PATH" >&2
+  exit 1
+}
+
+# "exec" replaces this shell script with python, so no extra process stays
+# around. "$@" forwards all arguments to quickshell.
+exec python3 -c 'import ctypes,os,sys;ctypes.CDLL(None).prctl(41,1,0,0,0);os.execvp(sys.argv[1],sys.argv[1:])' "$QUICKSHELL" "$@"

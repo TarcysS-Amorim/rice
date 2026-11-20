@@ -57,4 +57,25 @@ mkdir -p -- "$HOME/.local/state/bnsplit"
 mkdir -p -- "$HOME/.cache/bnsplit"
 mkdir -p -- "$HOME/Pictures/Wallpapers"
 
+# O kitty.conf é arquivo do usuário, não do repo — só garantimos a linha que
+# puxa as cores que o bnchroma escreve ao lado.
+kitty_conf="$HOME/.config/kitty/kitty.conf"
+mkdir -p -- "$(dirname -- "$kitty_conf")"
+touch -- "$kitty_conf"
+if ! grep -qE '^[[:space:]]*include[[:space:]]+colors\.conf[[:space:]]*$' "$kitty_conf"; then
+  printf '\n# cores geradas pelo bnchroma a cada troca de wallpaper\ninclude colors.conf\n' >>"$kitty_conf"
+  printf 'kitty   include colors.conf acrescentado em %s\n' "$kitty_conf"
+else
+  printf 'ok      %s já inclui colors.conf\n' "$kitty_conf"
+fi
+
+# settings.json guarda estado por máquina (fora do git). Semeia o monitor da
+# barra na primeira execução; depois quem manda é o próprio shell.
+settings="$repo/quickshell/store/settings.json"
+if [[ ! -s $settings ]]; then
+  mkdir -p -- "$(dirname -- "$settings")"
+  printf '{\n  "mainMonitor": "HDMI-A-1"\n}\n' >"$settings"
+  printf 'semeado %s\n' "$settings"
+fi
+
 printf '\npronto.\n'

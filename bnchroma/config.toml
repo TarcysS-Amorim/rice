@@ -1,0 +1,68 @@
+# ============================================================================
+# bnchroma — paleta tirada do wallpaper e renderizada nos templates.
+#
+# Portado do upstream. Saíram os templates de apps que não existem aqui
+# (ghostty, wezterm, obsidian, qt/Plasma) e o `hypr`: o colors.conf que ele
+# gerava não é lido por nada na config Lua do Hyprland — as cores de borda do
+# upstream são fixas, e o único consumidor era o hyprlock.conf, descartado
+# pela decisão D2. O `cava` volta se a Fase 7 incluir o cava.
+#
+# Os caminhos ~/.config/{quickshell,bnchroma} e ~/.themes/bn-adw são symlinks
+# pro repo, criados pelo scripts/link-config.
+# ============================================================================
+
+# Cores que NÃO vêm do wallpaper: fundos, textos e status são fixos. É de
+# propósito — o que o wallpaper tinge é o degradê col.1..16.
+[vars]
+surface_base = "#131313"
+surface_raised = "#1A1A1A"
+surface_overlay = "#222222"
+surface_sunken = "#070707"
+overlay_tint = "255 255 255"
+border_dim = "#2E2E2E"
+border_mid = "#4D4D4D"
+text_muted = "#555555"
+text_secondary = "#888888"
+text_primary = "#C8C8C8"
+text_bright = "#FFFFFF"
+status_success = "#66BB6A"
+status_info = "#0A78D7"
+status_warning = "#C98A2A"
+status_error = "#F44336"
+term_bright_black = "#717171"
+scrollbar = "#6D657C"
+
+# Cor de acento sozinha num arquivo, lida pelo select-wallpaper pra repintar
+# os ícones (recolor-adwaita).
+[[templates]]
+name = "main-color"
+template = "~/.config/bnchroma/templates/main-color"
+output = "~/.cache/bnsplit/main-color"
+
+# O Theme.qml observa este arquivo com watchChanges, então o shell se retinge
+# sozinho, sem reload.
+[[templates]]
+name = "quickshell"
+template = "~/.config/bnchroma/templates/quickshell.json"
+output = "~/.config/quickshell/store/colors.json"
+
+# O ~/.config/kitty/kitty.conf precisa de um `include colors.conf`; quem
+# garante isso é o scripts/link-config.
+[[templates]]
+name = "kitty"
+template = "~/.config/bnchroma/templates/kitty.conf"
+output = "~/.config/kitty/colors.conf"
+command = "pkill -SIGUSR1 kitty"
+
+[[templates]]
+name = "gtk-solid"
+template = "~/.config/bnchroma/templates/gtk-solid.css"
+output = ["~/.themes/bn-adw/gtk-3.0/colors-solid.css", "~/.themes/bn-adw/gtk-4.0/colors-solid.css"]
+
+# O vai-e-volta no dconf é o jeito de fazer os apps GTK já abertos relerem o
+# tema: trocar pra "" e voltar pra "bn-adw" força o reload.
+[[templates]]
+name = "gtk-xray"
+template = "~/.config/bnchroma/templates/gtk-xray.css"
+output = ["~/.themes/bn-adw/gtk-3.0/colors-xray.css", "~/.themes/bn-adw/gtk-4.0/colors-xray.css"]
+command = "dconf write /org/gnome/desktop/interface/gtk-theme \"''\"; sleep 0.05; dconf write /org/gnome/desktop/interface/gtk-theme \"'bn-adw'\""
