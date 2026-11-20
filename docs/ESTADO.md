@@ -2,7 +2,7 @@
 
 > Mantido por mim (Claude Code). Atualizado ao fim de cada fase.
 
-**Fase atual:** 1 (base Nix) — concluída em 2026-11-20, aguardando o usuário aplicar.
+**Fase atual:** 2 (Hyprland) — concluída e aplicada em 2026-11-20.
 
 ---
 
@@ -179,7 +179,7 @@ Em aberto, decidir mais pra frente:
   só-leitura com geração atual e data do canal do Nix. Decidir na Fase 5.
 - **P5 — opcionais da Fase 7.** Quais entram: greeter greetd (hoje é GDM), calendário via
   Evolution Data Server, cava, Todoist, Wallhaven/Unsplash. Decidir na Fase 7.
-- **P7 — Hyprland 0.55.4.** O `PLANO.md` manda propor canal unstable se for < 0.57, mas o canal
+- ~~**P7 — Hyprland 0.55.4.**~~ **Resolvida na Fase 2: fica no 0.55.4.** (texto original) O `PLANO.md` manda propor canal unstable se for < 0.57, mas o canal
   já está em dia (nixpkgs = 0.55.4) e o Quickshell 0.3.0 tem todos os módulos. **Proposta:
   ficar no 0.55.4** e só reavaliar se o `--verify-config` reclamar de alguma chave do Lua do
   upstream (que é escrito pra hyprland-git). Decidir na Fase 2, com o log na mão.
