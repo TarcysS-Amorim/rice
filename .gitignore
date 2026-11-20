@@ -16,3 +16,4 @@
 
 # segredos locais (chaves de API), criado vazio pelo env.lua
 /hypr/hyprland/lua/secrets.lua
+

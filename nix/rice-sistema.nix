@@ -148,7 +148,10 @@ in
     libqalculate          # binário qalc, página calculadora
     zenity
     xdg-utils
-    glib                  # gsettings
+    glib                  # binário gsettings
+    # Sem isto o `gsettings` existe mas não acha nenhum esquema ("No schemas
+    # installed"), e o select-wallpaper não consegue trocar gtk-theme/icon-theme.
+    gsettings-desktop-schemas
     dconf
     procps
     psmisc

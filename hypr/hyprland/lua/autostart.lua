@@ -42,10 +42,15 @@ hl.on("hyprland.start", function()
 	-- powersaver terem efeito imediato.
 	hl.exec_cmd("inotifywait -m -e modify $HOME/.config/hypr/hyprland/json --include '.*\\.json$' | while read -r _; do hyprctl reload; done")
 
-	-- ---- entram na Fase 3 (Quickshell) ----
-	-- hl.exec_cmd("$BN_SCRIPTS/qs-nothp")
-	-- hl.exec_cmd("$BN_SCRIPTS/wallwatch")
-	-- hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'bn-adw'")
+	-- O shell. O qs-nothp desliga Transparent Huge Pages só pra este processo,
+	-- que é o que mais economiza RAM num programa com muitas threads.
+	hl.exec_cmd("$BN_SCRIPTS/qs-nothp")
+
+	-- Vigia ~/Pictures/Wallpapers e mantém as miniaturas e o wallpapers.json
+	-- que a página de wallpaper do launcher lê.
+	hl.exec_cmd("$BN_SCRIPTS/wallwatch")
+
+	hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'bn-adw'")
 
 	-- ---- entra na Fase 6 (inatividade) ----
 	-- hl.exec_cmd("hypridle")

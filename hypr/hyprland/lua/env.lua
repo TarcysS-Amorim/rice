@@ -38,10 +38,11 @@ hl.env("BROWSER", "brave")
 -- O XDG_MENU_PREFIX = "arch-" do upstream saiu: é correção de um caminho
 -- específico do Arch pro menu "abrir com" do Dolphin.
 
--- GTK_THEME = "bn-adw" entra na Fase 3, junto com o tema em assets/themes/bn-adw.
--- Definir antes disso deixaria os apps GTK sem tema nenhum.
--- hl.env("GTK_THEME", "bn-adw")
--- hl.env("GTK_THEME", "bn-adw", true)
+-- O tema vive em assets/themes/bn-adw e o bnchroma reescreve as cores dele a
+-- cada troca de wallpaper. A linha repetida é do upstream: a segunda chamada
+-- com `true` também exporta pro ambiente dos processos filhos.
+hl.env("GTK_THEME", "bn-adw")
+hl.env("GTK_THEME", "bn-adw", true)
 
 -- Segredos (chaves de Wallhaven/Unsplash, token do Todoist) ficam num arquivo
 -- fora do git. Criado vazio na primeira execução pra que o require nunca falhe.
