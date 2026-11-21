@@ -2,6 +2,27 @@ local fuzzy = require("hyprland.lua.utils.fuzzy")
 
 local M = {}
 
+-- CORRIGIDO: este módulo usava `ws.addressable_name`
+-- e o seletor "m~N". Nenhum dos dois existe no Hyprland 0.55.4, então todo
+-- atalho de workspace virava no-op. Agora comparamos por `ws.id` e devolvemos
+-- ou o próprio objeto HL.Workspace ou um id numérico — ambos são
+-- HL.WorkspaceSelector válidos.
+
+-- Menor id livre >= 1, para materializar um slot que ainda não existe
+local function next_free_id()
+	local used = {}
+	for _, ws in pairs(hl.get_workspaces()) do
+		if ws.id and ws.id >= 1 then
+			used[ws.id] = true
+		end
+	end
+	local id = 1
+	while used[id] do
+		id = id + 1
+	end
+	return id
+end
+
 -- Internal helper to calculate the target workspace based on the action argument
 local function get_target_workspace(arg, is_move)
 	local active_monitor = hl.get_active_monitor()
@@ -14,11 +35,6 @@ local function get_target_workspace(arg, is_move)
 	local workspaces = hl.get_workspaces()
 	local monitor_workspaces = {}
 	local global_max_id = 0
-
-	-- hl.notification.create({
-	-- 	text = active_workspace.addressable_name,
-	-- 	timeout = 10000,
-	-- })
 
 	-- Filter and gather workspace info
 	for _, ws in pairs(workspaces) do
@@ -51,31 +67,32 @@ local function get_target_workspace(arg, is_move)
 		return nil
 	end
 
-	-- Direct workspace id (m~1, m~2, etc.)
+	-- Direct workspace slot: o N-ésimo workspace deste monitor
 	if type(arg) == "number" then
 		local target_ws = monitor_workspaces[arg]
 		if target_ws then
-			if target_ws.addressable_name == active_workspace.addressable_name then
+			if target_ws.id == active_workspace.id then
 				if hl.get_active_special_workspace() ~= nil then
-					return active_workspace.addressable_name
+					return active_workspace
 				else
 					return "previous_per_monitor"
 				end
 			end
-			return target_ws.addressable_name
+			return target_ws
 		end
-		return "m~" .. arg
+		-- O slot ainda não existe: cria um workspace novo no monitor ativo
+		return next_free_id()
 	end
 
 	if arg == "next" then
 		-- If on the last workspace of the monitor and it's empty, stop
-		if last_ws and active_workspace.addressable_name == last_ws.addressable_name and active_workspace.windows == 0 then
+		if last_ws and active_workspace.id == last_ws.id and active_workspace.windows == 0 then
 			return nil
 		end
 
 		local last_non_empty = get_last_non_empty()
 		-- Next on the last non-empty workspace opens a new one
-		if last_non_empty and active_workspace.addressable_name == last_non_empty.addressable_name then
+		if last_non_empty and active_workspace.id == last_non_empty.id then
 			-- For move, only create new if there's at least one OTHER window
 			local threshold = is_move and 1 or 0
 			if active_workspace.windows > threshold then
@@ -87,24 +104,24 @@ local function get_target_workspace(arg, is_move)
 		end
 	elseif arg == "previous" then
 		-- If on the first workspace of the monitor, stop
-		if first_ws and active_workspace.addressable_name == first_ws.addressable_name then
+		if first_ws and active_workspace.id == first_ws.id then
 			return nil
 		end
 		return "m-1"
 	elseif arg == "last" then
 		local last_non_empty = get_last_non_empty()
-		return last_non_empty and last_non_empty.addressable_name or nil
+		return last_non_empty or nil
 	elseif arg == "back" then
 		return "previous_per_monitor"
 	elseif arg == "new" then
 		if is_move then
 			-- If on the last workspace of the monitor and it's empty, stop
-			if last_ws and active_workspace.addressable_name == last_ws.addressable_name and active_workspace.windows == 0 then
+			if last_ws and active_workspace.id == last_ws.id and active_workspace.windows == 0 then
 				return nil
 			end
 
 			local last_non_empty = get_last_non_empty()
-			if last_non_empty and active_workspace.addressable_name == last_non_empty.addressable_name then
+			if last_non_empty and active_workspace.id == last_non_empty.id then
 				local threshold = is_move and 1 or 0
 				if active_workspace.windows > threshold then
 					return global_max_id + 1

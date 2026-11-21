@@ -404,3 +404,61 @@ meta de 2%. O que já apurei:
   ativo** (`wpctl status` com Streams vazio).
 - Ressalva: a máquina não estava ociosa de verdade durante as medições (Claude Code e Brave
   abertos), então o número real em repouso deve ser menor.
+
+### Correções pós-Fase 3 (2026-11-21) ✅
+
+Dois defeitos que o usuário encontrou usando a máquina. Ambos vieram do port, não do upstream.
+
+**1. Nenhum atalho de workspace funcionava (`SUPER+1..9`, `SUPER+SHIFT+N`, `SUPER+L/H`)**
+
+`hypr/hyprland/lua/utils/workspaces.lua` foi portado contra uma API de Lua que o **Hyprland
+0.55.4 não tem**. Duas coisas inexistentes:
+
+- `ws.addressable_name` — o campo **não existe** e devolvia `nil`. Como a função comparava
+  `target_ws.addressable_name == active_workspace.addressable_name`, isso era sempre
+  `nil == nil` → **verdadeiro**, então todo salto para um workspace já existente virava
+  `previous_per_monitor`, ou seja, nada.
+  Os campos reais de `HL.Workspace` estão em
+  `/nix/store/…-hyprland-0.55.4/share/hypr/stubs/hl.meta.lua`:
+  `active, config_name, fullscreen_mode, fullscreen_window, groups, has_fullscreen,
+  has_urgent, id, is_empty, is_persistent, last_window, monitor, name, special,
+  tiled_layout, visible, windows`.
+- O seletor `"m~" .. arg` (fallback de quando o slot N ainda não existe no monitor) — o
+  Hyprland **aceita a string sem reclamar e não faz nada**. Confirmado na mão: estando na ws 2,
+  `hl.dsp.focus({ workspace = "m~2" })` responde `ok` e não sai do lugar, enquanto
+  `workspace = "3"` troca na hora. Nada aparece no log, o que é o que tornava o bug invisível.
+
+Conserto: comparar por `ws.id` e devolver o próprio objeto `HL.Workspace` ou um id numérico —
+`HL.WorkspaceSelector` é `string|integer|HL.Workspace`, então os dois servem. O fallback do slot
+inexistente virou `next_free_id()`, o menor id livre ≥ 1, que o Hyprland cria no monitor ativo.
+
+A semântica **por monitor** do upstream foi mantida: `SUPER+N` é o **N-ésimo workspace deste
+monitor**, não o workspace de id N. Testado com os dois monitores:
+
+| Ação | Resultado |
+|---|---|
+| `SUPER+2` a partir da ws 2 (HDMI) | cria e foca a ws 3 |
+| `SUPER+1` | volta pra ws 2 (slot 1 do HDMI) |
+| `SUPER+3` | cria e foca a ws 4 |
+| `SUPER+SHIFT+2` | move o kitty pra ws 3 e segue junto |
+| `SUPER+L` / `SUPER+H` | 2 → 3 → 2, sem vazar pro outro monitor |
+
+**2. Ponteiro fantasma congelado no meio da AOC**
+
+`cursor:no_hardware_cursors = 1` veio do upstream, onde é contorno de NVIDIA. Esta máquina é
+**amdgpu**, e com cursor por software o desenho vai pro framebuffer do monitor. A AOC (DP-1) só
+tem o wallpaper — a barra, o desktop, as notificações e o OSD do Quickshell ficam **todos no
+HDMI-A-1** (D8) —, então ela nunca recebe damage, nunca redesenha, e o último cursor desenhado
+lá ficava parado na tela pra sempre. O `inactive_timeout = 5` piorava: o cursor some no monitor
+ativo e o fantasma do outro continua.
+
+Conserto: `no_hardware_cursors = 0`. O plano de cursor do hardware funciona nos dois monitores,
+**inclusive na AOC com `transform = 1`** — `hyprctl monitors` passou a dizer
+`hardwareCursorsInUse: true` nos dois.
+
+**Para lembrar:** `hyprctl keyword` **não funciona** com config em Lua — responde
+`keyword can't work with non-legacy parsers. Use eval.`. Para mexer em opção ao vivo:
+`hyprctl dispatch '(function() hl.config({ cursor = { no_hardware_cursors = 0 } }) return hl.dsp.exec_cmd("true") end)()'`.
+E `hyprctl dispatch` embrulha o argumento em `hl.dispatch(...)`, então o que você passa tem que
+ser um `HL.Dispatcher` ou uma função — é assim que dá pra testar um bind direto:
+`hyprctl dispatch 'require("hyprland.lua.utils.workspaces"):go(2)'`.
