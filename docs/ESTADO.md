@@ -807,3 +807,33 @@ fonte, sem padding, sem nada. Daí o prompt colado.
   relativo resolve certo mesmo com o `kitty.conf` sendo symlink — o kitty resolve pelo caminho que
   abriu, `~/.config/kitty/`.
 - A fonte `JetBrainsMono Nerd Font` que o upstream pede existe aqui (confirmado no `fc-list`).
+
+### Blur no terminal, e o perfil de energia tinha voltado pra power-saver (2026-11-21) ✅
+
+**Achado antes de mexer no blur:** o `powerprofilesctl get` estava em **power-saver**, não em
+`performance` como o D11 deixou. A cadeia do D11 funcionou direitinho a partir daí e desligou
+blur e sombra no sistema inteiro (`powersaver.json` com `enabled: true`,
+`decoration:blur:enabled` falso). Rodei `powerprofilesctl set performance` e tudo voltou sozinho.
+
+A premissa do D11 de que o PPD guarda o perfil em `/var/lib/power-profiles-daemon/state.ini` e
+que isso sobrevive a reboot **não se confirmou**. Se voltar a acontecer, a saída é fixar o perfil
+na inicialização (`powerprofilesctl set performance` no `autostart.lua`) ou ligar
+`GlobalSettings.forcePowerSaver` ao contrário. **Deixado em aberto; observar.**
+
+**Blur no kitty.** Não faltava nada no Hyprland: o `decoration.blur` já está ligado e não há
+`no_blur` para o kitty (só para `Xdg-desktop-portal-gtk`, `google-chrome` e títulos fixados).
+O que faltava era alfa — blur atrás de janela opaca não rende nada, o mesmo que o D11 já tinha
+descoberto nas superfícies do Quickshell.
+
+- `kitty/kitty.conf`: `background_opacity` de 1 pra **0.85**.
+- O `transparent_background_colors #262626@0.9` do upstream ficou comentado: ele só torna
+  transparentes os pixels exatamente `#262626`, e o fundo daqui sai de `col.2` (tingido pelo
+  wallpaper), nunca `#262626`. Era config morta.
+- O `background_blur 1` continua, por fidelidade, mas quem borra aqui é o Hyprland — e ele
+  desliga junto com o powersaver, então o modo de jogo continua limpo.
+- `dynamic_background_opacity yes` já vinha do upstream: dá pra ajustar ao vivo com
+  `CTRL+SHIFT+A` e depois `M`/`L`.
+
+**Confirmado de quebra:** o kitty **relê o `kitty.conf` sozinho** quando o arquivo muda (o processo
+`kitten __watch_conf__` cuida disso). Só o `colors.conf` é que precisa do `SIGUSR1`, porque não
+está na lista observada — e é o bnchroma que manda.
