@@ -6,7 +6,7 @@ do post no r/unixporn. Os prints do protótipo já testado estão em `componente
 ## Origem e licença
 
 - **Original:** skwd-wall **v1**, do liixini, branch `v1` de github.com/liixini/skwd-wall, licença **MIT**. Arquivos de origem: `qml/wallpaper/SliceDelegate.qml`, `WallpaperSelector.qml` e `ColorFilterStrip.qml`.
-- **Não usar a v2:** é um app em Rust que desenha o wallpaper sozinho (substituiria o awww e o pipeline do matugen), só instala no NixOS via flake e o próprio autor cita problemas com NixOS e symlinks.
+- **Não usar a v2:** é um app em Rust que desenha o wallpaper sozinho (substituiria o awww e o pipeline de cores), só instala no NixOS via flake e o próprio autor cita problemas com NixOS e symlinks.
 - **Licença no código adaptado:** os componentes trazem o crédito no cabeçalho. Mantenha `LICENSE-skwd-wall-MIT.txt` junto deles: a MIT exige o aviso de copyright, e ela é compatível com o GPL-3.0 do projeto.
 
 ## O que já está pronto em `componentes/seletor-wallpaper/`
@@ -34,7 +34,7 @@ São componentes em **QtQuick puro** (sem imports do Quickshell), testados com Q
    - Fundo escurecido (`Theme.colors.bgBase` com uns 45% de opacidade), clicável pra fechar.
    - Uma pílula no topo com, nesta ordem:
      - o `HueStrip`;
-     - as bolinhas de cor de destaque (reaproveitar `surfaces/launcher/pages/components/AccentDots.qml`, já adaptado pelo `docs/MATUGEN.md`);
+     - as bolinhas de cor de destaque (reaproveitar `surfaces/launcher/pages/components/AccentDots.qml` como está);
      - o contador `n/total`.
    - O `SliceCarousel` no centro. Ao abrir, `currentIndex` = `WallpaperService.indexOfCurrentWallpaper()`, e o foco vai pro carrossel (`forceActiveFocus()`).
    - **Cores:**
@@ -62,7 +62,7 @@ São componentes em **QtQuick puro** (sem imports do Quickshell), testados com Q
    - chamar `buckets_for(thumbs, CACHE_DIR.parent / "wallpaper-hues.json")`;
    - incluir `"bucket"` em cada item do `wallpapers.json`.
 
-5. **Aplicar:** `onApplied` chama `WallpaperService.primaryAction(item)` (que roda o `select-wallpaper` → awww + matugen) e fecha. `onCancelled` só fecha.
+5. **Aplicar:** `onApplied` chama `WallpaperService.primaryAction(item)` (que roda o `select-wallpaper` → awww + bnchroma) e fecha. `onCancelled` só fecha.
    - **Corrigir no upstream:** `secondaryAction` monta `sh -c` interpolando o caminho (`select-wallpaper ${wp.image}`). Um nome com espaço quebra, e um nome malicioso executa comando. Troque por argv: `Quickshell.execDetached(["sh", "-c", '"$BN_SCRIPTS/select-wallpaper" "$1"', "sh", wp.image])`.
 
 6. **Abrir:**
@@ -88,7 +88,7 @@ São componentes em **QtQuick puro** (sem imports do Quickshell), testados com Q
 - visual igual às refs 17–20;
 - o card atual fica centralizado e as fatias somem nas pontas;
 - o filtro por cor reduz a lista e o contador acompanha;
-- Enter aplica (wallpaper troca e a barra retinge pelo matugen), Esc fecha;
+- Enter aplica (wallpaper troca e a barra retinge pelo bnchroma), Esc fecha;
 - abre no wallpaper atual;
 - arquivo com espaço no nome funciona.
 

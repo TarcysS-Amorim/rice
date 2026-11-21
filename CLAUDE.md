@@ -8,12 +8,12 @@ prefere respostas curtas e diretas e comandos em uma linha só.
 Reproduzir no NixOS o desktop do vídeo de referência: o shell em Quickshell do
 [bnsplits/dotfiles](https://github.com/bnsplits/dotfiles), com barra em pílulas, launcher com páginas,
 centro de controle, notificações, OSD, alt-tab com prévias, tela de bloqueio, relógio no desktop e
-cores tiradas do wallpaper. Aqui as cores vêm do **matugen**, no lugar do bnchroma do original (detalhes em `docs/MATUGEN.md`).
+cores tiradas do wallpaper (bnchroma).
 
 A estratégia é **portar, não reescrever**: copiar o código do upstream e adaptar ao NixOS, peça por peça.
 
 O plano em fases está em `docs/PLANO.md`. Siga uma fase por vez.
-Docs de apoio: `docs/MATUGEN.md` (cores) e `docs/SELETOR-WALLPAPER.md` (seletor de wallpaper).
+Doc de apoio: `docs/SELETOR-WALLPAPER.md` (seletor de wallpaper).
 
 ## Ambiente do usuário
 
@@ -28,13 +28,13 @@ Docs de apoio: `docs/MATUGEN.md` (cores) e `docs/SELETOR-WALLPAPER.md` (seletor 
 - Repo `bnsplits/dotfiles`, commit fixo `5b401d3eb3b50014e53a20cae03a6541e5f135c9`, licença **GPL-3.0**. Feito só pra Arch (pacman/yay).
 - `upstream/files/home/.config/quickshell/`: cerca de 27 mil linhas de QML e 4,7 mil de scripts.
   - `shell.qml` concentra as pragmas (QApplication, RHI Vulkan, ícones Papirus-Dark) e os singletons `Global*`.
-  - `Theme.qml` lê `store/colors.json`. No original quem gera é o bnchroma; aqui é o matugen. `Paths.qml` centraliza os caminhos.
+  - `Theme.qml` lê `store/colors.json`, que o bnchroma gera. `Paths.qml` centraliza os caminhos.
   - As pastas principais são `services/` e `surfaces/` (bar, launcher, osd, notifications, lock, capture, alttab, desktop, polkit, dialog).
 - `upstream/files/home/.config/hypr/hyprland/lua/`: config do Hyprland em Lua modular. Ela lê JSONs em `~/.config/hypr/hyprland/json/`, que o Quickshell grava.
-- `upstream/files/home/.config/bnchroma/`: templates de cor do original. **Já foram convertidos pro matugen** em `matugen/`; use só como consulta.
+- `upstream/files/home/.config/bnchroma/`: templates de cor (quickshell, kitty, gtk, hypr, cava).
 - `upstream/files/home/.local/share/bnsplit/scripts/`: scripts auxiliares (select-wallpaper, wallwatch, qs-nothp…), usados via `$BN_SCRIPTS`.
-- **bnclip** (commit `adef78ab2bfdf863150840474d5edb076d4bedc4`, Rust, github.com/bnsplits/bnclip): compile do código-fonte.
-- **bnchroma não é usado.** O matugen (`pkgs.matugen`, versão 4.2.0 ou maior) substitui ele.
+- **bnchroma** (commit `6e7fb7bb6b2b1686ac0fafbeb59c0861b0a1083a`) e **bnclip** (commit `adef78ab2bfdf863150840474d5edb076d4bedc4`) são Rust, ambos em github.com/bnsplits. Compile do código-fonte.
+- **O matugen foi avaliado e descartado** (D13): fica o bnchroma. A avaliação está em `arquivo/`.
 - O upstream usa `quickshell-git`; o nixpkgs tem a 0.3.2. A 0.3.2 já tem Networking, Bluetooth, Polkit, Pam, Greetd, Mpris, Notifications, UPower e SystemTray. Diferenças de API aparecem no log: corrija o QML ou proponha outra versão.
 
 ## Estrutura deste repo (`~/rice`)
@@ -47,21 +47,21 @@ referencia/         frames dos vídeos (00–16: shell; 17–20: seletor de wall
 componentes/        peças prontas e testadas (seletor-wallpaper/: carrossel em paralelogramo, MIT)
 upstream/           clone do original no commit fixo (só leitura, fora do git deste repo)
 nix/rice.nix        módulo home-manager (substitui o rice.nix antigo)
-nix/pkgs/           bnclip.nix
+nix/pkgs/           bnchroma.nix, bnclip.nix
 quickshell/         o shell portado
 hypr/hyprland/lua/  módulos Lua do Hyprland portados
-matugen/            config.toml + vars.json + templates (já prontos e testados com o matugen 4.2.0)
+bnchroma/           config.toml + templates
+arquivo/            avaliação do matugen, descartada (D13): MATUGEN.md + config e templates
 scripts/            scripts auxiliares portados ($BN_SCRIPTS)
 assets/             fontes, tema GTK bn-adw, ícones, wallpaper padrão
 ```
 
-As pastas `quickshell/`, `hypr/hyprland/`, `matugen/` e `scripts/` entram no `$HOME` via
+As pastas `quickshell/`, `hypr/hyprland/`, `bnchroma/` e `scripts/` entram no `$HOME` via
 `config.lib.file.mkOutOfStoreSymlink` apontando pro repo. Assim ficam editáveis ao vivo e graváveis:
-o Quickshell recarrega sozinho, e o matugen escreve em `quickshell/store/colors.json`.
-O matugen **se recusa a escrever em arquivo somente leitura**, então nenhuma saída dele pode ser gerenciada pelo HM.
+o Quickshell recarrega sozinho, e o bnchroma escreve em `quickshell/store/colors.json`.
 
 Coloque no `.gitignore` tudo que é gerado em runtime: `quickshell/store/colors.json`,
-`assets/themes/bn-adw/gtk-*/colors-*.css` (o matugen gera), `hypr/hyprland/json/` e `upstream/`.
+`assets/themes/bn-adw/gtk-*/colors-*.css` (o bnchroma gera), `hypr/hyprland/json/` e `upstream/`.
 
 ## Regras de trabalho
 

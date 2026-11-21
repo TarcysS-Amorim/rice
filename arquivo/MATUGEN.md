@@ -1,3 +1,11 @@
+> **ARQUIVADO (D13, 2026-11-21).** O projeto ficou com o **bnchroma**, que já estava
+> empacotado e funcionando desde a Fase 3. Este documento e os arquivos em
+> `arquivo/matugen/` são só a avaliação da alternativa, guardados caso ela volte.
+> Nada aqui está em uso.
+>
+> Bloqueio prático na época: o canal trazia o matugen **4.0.0**, sem a flag
+> `--show-source-colors` que as bolinhas de cor de destaque precisam.
+
 # Cores com matugen (no lugar do bnchroma)
 
 ## Por quê

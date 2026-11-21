@@ -2,7 +2,8 @@
 
 > Mantido por mim (Claude Code). Atualizado ao fim de cada fase.
 
-**Fase atual:** 3 (cores, wallpaper e barra) — concluída e aplicada em 2026-11-20.
+**Fase atual:** 4b (seletor de wallpaper em paralelogramo) — a começar.
+Fases 0–4 concluídas e aplicadas; correções e detalhes D7–D12 em cima delas.
 
 ---
 
@@ -153,6 +154,7 @@ Isso só aparece no log do `qs` (Fase 3). Se aparecer, a saída é corrigir o QM
 | **D8** | **Monitor principal da barra: `HDMI-A-1`** (Samsung ultrawide 3440x1440). `GlobalSettings.mainMonitor` fica configurável do mesmo jeito. | resposta do usuário (P2) |
 | **D9** | **Clima por coordenadas fixas** num arquivo de config local. Sai o `ip-api.com` por HTTP sem TLS e sai o `launch-geoclue`; `services.geoclue2` **não** entra. | resposta do usuário (P3) |
 | **D10** | **`QT_QPA_PLATFORMTHEME=qt6ct`** com `qt6Packages.qt6ct`. Sai o `kde` e o `kdePackages.plasma-integration`. | resposta do usuário (P4/P6) |
+| **D13** | **Fica o bnchroma; o matugen foi descartado.** A avaliação (doc, `config.toml`, `vars.json` e 5 templates) está arquivada em `arquivo/`. | resposta do usuário ao kit de 2026-11-21: o bnchroma já está empacotado e funcionando desde a Fase 3, é idêntico ao upstream e oferece 8 cores candidatas em vez de 4. Além disso o `pkgs.matugen` do canal é **4.0.0**, sem a flag `--show-source-colors` que as bolinhas de destaque precisam — exigiria override de versão no repo. |
 
 ### Consequências do D7 na estrutura do repo
 
