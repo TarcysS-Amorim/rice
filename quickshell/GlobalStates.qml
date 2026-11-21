@@ -10,6 +10,7 @@ Singleton {
     property bool showBar: true
     property bool showLauncher: false
     property bool showAltTabSwitcher: false
+    property bool showWallpaperSelector: false
     property bool showScreenCapture: false
     property bool isNotificationActionsMenuOpenVisible: false
     property bool showNotificationHistory: false

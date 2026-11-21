@@ -25,6 +25,7 @@ import qs.surfaces.desktop
 import qs.surfaces.launcher
 import qs.surfaces.notifications
 import qs.surfaces.screensharepicker
+import qs.surfaces.wallpaperselector
 
 ShellRoot {
     Component.onCompleted: {
@@ -165,6 +166,12 @@ ShellRoot {
         id: altTabSwitcher
         active: GlobalSettings.loadAltTabSwitcher && GlobalStates.showAltTabSwitcher
         component: AltTabSwitcher {}
+    }
+
+    LazyLoader {
+        id: wallpaperSelector
+        active: GlobalSettings.loadWallpaperSelector && GlobalStates.showWallpaperSelector
+        component: WallpaperSelector {}
     }
 
     LazyLoader {

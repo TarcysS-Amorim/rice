@@ -3,6 +3,7 @@
 import os
 import json
 import time
+import colorsys
 import logging
 import argparse
 import shutil
@@ -32,6 +33,12 @@ WALLPAPERS_DIR = Path.home() / "Pictures" / "Wallpapers"
 CACHE_DIR = Path.home() / ".cache" / "bnsplit" / "wallpaper-thumbnails"
 STATE_DIR = Path.home() / ".local" / "state" / "bnsplit"
 JSON_FILE = STATE_DIR / "wallpapers.json"
+HUES_FILE = CACHE_DIR.parent / "wallpaper-hues.json"
+
+# Grupo de cor de cada wallpaper, pro filtro do seletor (ver docs/SELETOR-WALLPAPER.md).
+# Mesmo criterio do skwd-wall v1 (MIT, liixini): cor media da miniatura em HSL.
+# 0..11 = matiz, 99 = tons de cinza. Saturacao em %, abaixo disso vira cinza.
+MONO_THRESHOLD = 10
 
 # Supported image extensions
 IMAGE_EXTENSIONS = {
@@ -62,6 +69,57 @@ logging.basicConfig(
     handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
+
+
+def hue_bucket(path, mono_threshold=MONO_THRESHOLD):
+    """Grupo de cor de uma miniatura: 0..11 = matiz, 99 = cinza."""
+    with Image.open(path) as im:
+        r, g, b = im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
+    h, _l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+    hue, sat = h * 360, s * 100
+    if sat < mono_threshold:
+        return 99
+    if hue >= 340 or hue < 25:
+        return 0
+    return int((hue - 25) // 30) + 1
+
+
+def buckets_for(thumbs, cache_file):
+    """Grupo de cada miniatura, reaproveitando o cache quando ela nao mudou.
+
+    thumbs: dict {nome: Path da miniatura}. Devolve {nome: grupo}.
+    Roda tudo dentro do Python, sem shell: nome com espaco ou aspas nao quebra.
+    """
+    cache_file = Path(cache_file)
+    try:
+        cache = json.loads(cache_file.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    out, changed = {}, False
+    for name, thumb in thumbs.items():
+        mtime = int(Path(thumb).stat().st_mtime)
+        hit = cache.get(name)
+        if hit and hit.get("mtime") == mtime:
+            out[name] = hit["bucket"]
+            continue
+        try:
+            b = hue_bucket(thumb)
+        except Exception as e:
+            logger.warning(f"Sem grupo de cor para {name}: {e}")
+            b = 99
+        cache[name] = {"mtime": mtime, "bucket": b}
+        out[name] = b
+        changed = True
+    for gone in set(cache) - set(thumbs):
+        del cache[gone]
+        changed = True
+    if changed:
+        try:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps(cache))
+        except OSError as e:
+            logger.error(f"Erro gravando o cache de grupos de cor: {e}")
+    return out
 
 
 class WallpaperEventHandler(FileSystemEventHandler):
@@ -300,16 +358,25 @@ class WallpaperMonitor:
         """Update the JSON file with current wallpapers and thumbnails"""
         wallpapers_data = []
 
-        for stem, wallpaper_file in wallpaper_files.items():
+        thumbs = {}
+        for stem in wallpaper_files:
             cache_file = CACHE_DIR / f"{stem}.png"
-
             if cache_file.exists():
+                thumbs[stem] = cache_file
+
+        buckets = buckets_for(thumbs, HUES_FILE)
+
+        for stem, wallpaper_file in wallpaper_files.items():
+            cache_file = thumbs.get(stem)
+
+            if cache_file is not None:
                 wallpapers_data.append(
                     {
                         "name": stem,
                         "image": str(wallpaper_file),
                         "thumbnail": str(cache_file),
                         "ext": wallpaper_file.suffix,
+                        "bucket": buckets.get(stem, 99),
                     }
                 )
 

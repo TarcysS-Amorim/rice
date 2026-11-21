@@ -32,6 +32,7 @@ Singleton {
     property bool loadLauncher: _jsonData.loadLauncher ?? true
     property bool loadDesktop: _jsonData.loadDesktop ?? true
     property bool loadScreenCapture: _jsonData.loadScreenCapture ?? true
+    property bool loadWallpaperSelector: _jsonData.loadWallpaperSelector ?? true
     property bool blurLockscreen: _jsonData.blurLockscreen ?? false
     property bool hideTopBar: _jsonData.hideTopBar ?? false
     property bool forceCompactBar: _jsonData.forceCompactBar ?? false

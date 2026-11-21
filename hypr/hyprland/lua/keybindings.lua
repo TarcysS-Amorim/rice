@@ -49,7 +49,8 @@ hl.bind("SUPER + N", hl.dsp.global("quickshell:launcher-tasks"), { description =
 hl.bind("SUPER + D", hl.dsp.global("quickshell:launcher-monitors"), { description = "Open display settings" })
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc call colorpicker hex"), { description = "Pick color" })
 hl.bind("SUPER + B", hl.dsp.exec_cmd("qs ipc call settings toggle hideTopBar"), { description = "Toggle bar visibility" })
-hl.bind("SUPER + W", hl.dsp.global("quickshell:launcher-wallpaper"), { description = "Select wallpaper" })
+hl.bind("SUPER + W", hl.dsp.global("quickshell:wallpaper-selector"), { description = "Select wallpaper" })
+-- A pagina de wallpapers do launcher continua acessivel por dentro do launcher.
 hl.bind("SUPER + U", hl.dsp.global("quickshell:launcher-unsplash"), { description = "Unsplash" })
 hl.bind("SUPER + A", hl.dsp.global("quickshell:launcher-wallhaven"), { description = "Wallhaven" })
 hl.bind("SUPER + CONTROL + W", hl.dsp.exec_cmd("$BN_SCRIPTS/select-wallpaper --random"), { description = "Random wallpaper" })

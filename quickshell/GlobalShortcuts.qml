@@ -34,6 +34,12 @@ Singleton {
             GlobalStates.showLauncher = true;
     }
 
+    function toggleWallpaperSelector(): void {
+        if (root.isLocked())
+            return;
+        GlobalStates.showWallpaperSelector = !GlobalStates.showWallpaperSelector;
+    }
+
     function toggleBarModule(name: string): void {
         if (root.isLocked())
             return;
@@ -86,6 +92,13 @@ Singleton {
         name: "launcher-wallpaper"
         description: "Open launcher on wallpaper"
         onPressed: root.launchMode("wallpaper")
+    }
+
+    // Janela própria, fora do launcher (Fase 4b).
+    QsShortcut {
+        name: "wallpaper-selector"
+        description: "Toggle wallpaper selector"
+        onPressed: root.toggleWallpaperSelector()
     }
     QsShortcut {
         name: "launcher-wallhaven"

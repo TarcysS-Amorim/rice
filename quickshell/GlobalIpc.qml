@@ -309,6 +309,25 @@ Singleton {
     }
 
     IpcHandler {
+        target: "wallpaper-selector"
+
+        function toggle(): void {
+            GlobalShortcuts.toggleWallpaperSelector();
+        }
+        function open(): void {
+            if (!GlobalCache.loadLockScreen)
+                GlobalStates.showWallpaperSelector = true;
+        }
+        function close(): void {
+            GlobalStates.showWallpaperSelector = false;
+        }
+        // Mesmo valor da faixa de cores: -1 sem filtro, 0..11 matiz, 99 cinza.
+        function filter(bucket: int): void {
+            WallpaperService.hueFilter = bucket >= 0 && bucket !== 99 && bucket > 11 ? -1 : bucket;
+        }
+    }
+
+    IpcHandler {
         target: "alttab"
 
         function next(): void {

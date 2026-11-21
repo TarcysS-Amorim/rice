@@ -18,6 +18,10 @@ Singleton {
     property string query: ""
     readonly property bool isLoading: false
 
+    // Filtro por grupo de cor do seletor: -1 sem filtro, 0..11 matiz, 99 cinza.
+    // O grupo vem do wallwatch, no campo `bucket` do wallpapers.json.
+    property int hueFilter: -1
+
     // Local state
     property var wallpapers: JSON.parse(wallpapersJsonFile.text())
     property var accentColors: colorsFile.text().split("\n")
@@ -29,7 +33,9 @@ Singleton {
 
         let baseList = (root.wallpapers || []).filter(wp => {
             const isHidden = (wp.name || "").startsWith(".");
-            return showHidden ? isHidden : !isHidden;
+            if (showHidden ? !isHidden : isHidden)
+                return false;
+            return root.hueFilter < 0 || wp.bucket === root.hueFilter;
         });
 
         if (q === "" || q === "/")
@@ -54,7 +60,10 @@ Singleton {
                 thumb: wp.thumbnail,
                 badge: "",
                 state: "ready",
-                animated: (wp.ext || "").toLowerCase() === ".gif"
+                animated: (wp.ext || "").toLowerCase() === ".gif",
+                // usados pelo seletor em paralelogramo (selo do tipo e filtro de cor)
+                ext: wp.ext || "",
+                bucket: wp.bucket ?? 99
             }))
     readonly property int itemCount: items.length
 
@@ -125,7 +134,10 @@ Singleton {
             GlobalIpc.popup.showInfo("Wallpaper Already Set", "", 2000);
             return;
         }
-        Quickshell.execDetached(["sh", "-c", `$BN_SCRIPTS/select-wallpaper ${wp.image}`]);
+        // ADAPTADO: o upstream interpolava o caminho direto no `sh -c`. Um nome de
+        // arquivo com espaço quebrava, e um nome com `;` executava comando. O
+        // caminho passa como argumento posicional, nunca como texto do script.
+        Quickshell.execDetached(["sh", "-c", '"$BN_SCRIPTS/select-wallpaper" "$1"', "sh", wp.image]);
         GlobalIpc.popup.showInfo("Wallpaper Applied", "", 2000);
     }
 }

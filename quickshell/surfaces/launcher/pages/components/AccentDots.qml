@@ -12,13 +12,25 @@ import "../../../../lib/ColorUtils.js" as ColorUtils
 Item {
     id: root
 
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 56
+    // Tamanho da bolinha. O seletor em paralelogramo usa bolinhas menores, pra
+    // caber na mesma pílula da faixa de cores; o launcher fica no tamanho do upstream.
+    property int dotSize: 40
+
+    // Ancorado, as bolinhas cobrem a largura do pai (uso do launcher, sobre a
+    // grade). Desligado, o item se dimensiona pela própria linha e pode entrar
+    // numa Row junto de outras coisas — é o caso da pílula do seletor.
+    property bool anchored: true
+
+    anchors.bottom: root.anchored ? parent.bottom : undefined
+    anchors.left: root.anchored ? parent.left : undefined
+    anchors.right: root.anchored ? parent.right : undefined
+    implicitWidth: dotsRow.implicitWidth
+    implicitHeight: root.dotSize + 16
+    height: implicitHeight
     z: 10
 
     RowLayout {
+        id: dotsRow
         anchors.centerIn: parent
         spacing: 8
 
@@ -30,11 +42,11 @@ Item {
                 required property var index
                 property int indicatorIndex: index + 1
                 property bool focused: indicatorIndex === WallpaperService.currentAccentColorIndex
-                property int size: focused ? 56 : 40
+                property int size: focused ? Math.round(root.dotSize * 1.4) : root.dotSize
 
                 shadow: true
                 implicitWidth: size
-                implicitHeight: 40
+                implicitHeight: root.dotSize
                 color: WallpaperService.accentColors[index] ?? "transparent"
                 baseRadius: width / 2
 

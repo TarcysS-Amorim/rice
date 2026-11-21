@@ -2,8 +2,8 @@
 
 > Mantido por mim (Claude Code). Atualizado ao fim de cada fase.
 
-**Fase atual:** 4b (seletor de wallpaper em paralelogramo) — a começar.
-Fases 0–4 concluídas e aplicadas; correções e detalhes D7–D12 em cima delas.
+**Fase atual:** 5 (painéis e serviços) — a começar.
+Fases 0–4b concluídas e aplicadas; correções e detalhes D7–D12 em cima delas.
 
 ---
 
@@ -174,6 +174,8 @@ O `~/.config/hypr/hyprland.lua` atual (e os 3 backups) ficam preservados — eu 
 ## 6. Pendências e perguntas
 
 Respondidas na Fase 0: P1 → D7 · P2 → D8 · P3 → D9 · P6 → D10.
+
+Aberta na Fase 4b: **P8** (o Quickshell não recarrega sozinho) — detalhada no log da fase.
 
 Em aberto, decidir mais pra frente:
 
@@ -713,3 +715,68 @@ encerra), sem nada no `qs log`. Caminho de clipboard testado ponta a ponta por
 **O que não deu para testar aqui:** o arrasto em si. Não há `ydotool` nesta máquina e o `wtype`
 só faz teclado, então não dá para sintetizar botão do mouse. Tudo de `captureSelection()` para
 baixo está verificado; o gatilho do `onReleased` precisa de um arrasto de verdade.
+
+### Fase 4b — seletor de wallpaper em paralelogramo (2026-11-21) ✅
+
+Seguindo `docs/SELETOR-WALLPAPER.md`. Janela própria, fora do launcher: `SUPER+W` não toca mais
+na pilha de páginas dele.
+
+**Entregue**
+
+- `quickshell/surfaces/wallpaperselector/`: `SliceCard.qml`, `SliceCarousel.qml` e `HueStrip.qml`
+  copiados de `componentes/` (skwd-wall v1, MIT, com o `LICENSE-skwd-wall-MIT.txt` junto), mais o
+  `WallpaperSelector.qml` novo — `PanelWindow` em `WlrLayer.Overlay`, foco de teclado exclusivo,
+  fundo a 45% de `bgBase` que fecha no clique, pílula no topo (faixa de cores + bolinhas de
+  destaque + contador `n/total`) e o carrossel no centro.
+- `scripts/wallwatch`: `hue_bucket()` e `buckets_for()` colados de `wallwatch_hue.py`. Cada item do
+  `wallpapers.json` ganhou `"bucket"`; o cache fica em `~/.cache/bnsplit/wallpaper-hues.json`,
+  chaveado pelo mtime da miniatura.
+- `services/WallpaperService.qml`: `hueFilter` (-1 sem filtro, 0–11 matiz, 99 cinza), filtro por
+  `bucket` no `filteredWallpapers`, `ext` e `bucket` nos `items`.
+- Ligação: `GlobalStates.showWallpaperSelector`, `GlobalSettings.loadWallpaperSelector`, o
+  `LazyLoader` no `shell.qml`, o `QsShortcut` `wallpaper-selector`, o alvo IPC homônimo e o
+  `SUPER + W` do `keybindings.lua`. A página de wallpapers do launcher continua lá, por dentro dele.
+
+**Correções de segurança e de comportamento**
+
+- `secondaryAction` interpolava o caminho no `sh -c` (`select-wallpaper ${wp.image}`). Nome com
+  espaço quebrava e nome com `;` executava comando. Virou argumento posicional. **Testado** com um
+  arquivo chamado `teste com espaço e 'aspas'.jpg`: aplicou certo.
+- **O carrossel abria no wallpaper errado** (11/52 em vez de 31/52). Numa layer do Wayland a
+  largura só chega quando o compositor configura a superfície, então o `currentIndex` definido no
+  `Component.onCompleted` era descartado. Agora existe `SliceCarousel.goTo()`, que só aceita com a
+  lista medida e pula sem rolar a lista inteira; o `WallpaperSelector` tenta de novo a cada mudança
+  de largura e de modelo.
+- `AccentDots.qml` ganhou `dotSize` e `anchored`. Ele se dimensionava só pelas âncoras do pai, e
+  numa `Row` nascia com largura zero — as bolinhas simplesmente não apareciam. O uso no launcher
+  ficou idêntico ao de antes.
+- `SliceCard`/`SliceCarousel` ganharam `fontScale` (as medidas do original são de 1080p; no
+  ultrawide o selo e o nome do arquivo ficavam ilegíveis) e `lightMode`.
+
+**Desempenho no iGPU** (`qs` medido por `/proc/<pid>/stat`)
+
+| Situação | CPU |
+|---|---|
+| Em repouso, seletor fechado | ~15–20% (é a linha de base já conhecida, ver o problema em aberto da Fase 3) |
+| Navegando no carrossel | ~46% |
+| Navegando com powersaver ligado | ~31% |
+
+O seletor **não deixa custo residual**: fechado, volta à linha de base. Com
+`isPowerSaverEnabled`, o `lightMode` desliga a máscara em camada (`layer.enabled`) e zera o `skew`,
+e a animação cai pra 200 ms — os cards viram retângulos retos. Os ~15–20% de base continuam sendo
+o problema em aberto da Fase 3, não deste seletor.
+
+**Decisões**
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D14 | O alvo IPC `wallpaper-selector` expõe `toggle`/`open`/`close`/`filter`. | O `filter` espelha a faixa de cores e é a única forma de testar o filtro nesta máquina: não há `ydotool` nem `wlrctl`, e o `wtype` só faz teclado — os chips respondem a `TapHandler`. Segue o padrão do alvo `alttab`, que já expõe as ações da superfície. |
+| D15 | O `hueFilter` é zerado ao abrir e ao destruir o seletor. | O `filteredWallpapers` é compartilhado com a página de wallpapers do launcher, que abriria filtrada sem isso. |
+
+**Novo pendente**
+
+- **P8 — o Quickshell não está recarregando sozinho.** Mudar arquivo em `~/rice/quickshell/` (e até
+  `touch quickshell/shell.qml`) não dispara reload no processo em execução; só o
+  `qs ipc call launcher execute command.26` ("Reload Shell"). O `CLAUDE.md` assume que recarrega
+  sozinho. Suspeita: o watcher não atravessa o symlink `~/.config/quickshell -> ~/rice/quickshell`.
+  Investigar na Fase 8.
