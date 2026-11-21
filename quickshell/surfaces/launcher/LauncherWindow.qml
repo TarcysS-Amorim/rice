@@ -16,6 +16,11 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
 
+    // ADAPTADO: sem `screen`, a layer nasce no monitor que estiver em foco, e o
+    // launcher pulava pro monitor vertical. Fica preso ao monitor principal,
+    // igual à barra (Bar.qml).
+    screen: Quickshell.screens.find(s => s.name === GlobalSettings.mainMonitor) ?? Quickshell.screens[0]
+
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "quickshell:launcher"
@@ -196,12 +201,16 @@ PanelWindow {
                         LauncherService.pop();
                     } else {
                         GlobalStates.showLauncher = false;
-                        LauncherService.reset();
                     }
                     event.accepted = true;
                 } else {
+                    // ADAPTADO: o upstream chamava LauncherService.reset() aqui,
+                    // logo depois de mandar fechar. O reset troca a página visível
+                    // pela home, e isso acontecia COM A JANELA AINDA NA TELA,
+                    // durante a animação de saída: fechar a página de wallpapers
+                    // piscava o launcher de aplicativos antes de sumir.
+                    // Agora quem reseta é o resetToHome(), na abertura.
                     GlobalStates.showLauncher = false;
-                    LauncherService.reset();
                     event.accepted = true;
                 }
                 return;

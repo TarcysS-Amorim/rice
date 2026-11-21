@@ -309,15 +309,17 @@ Singleton {
         }
     }
 
-    // ADAPTADO: o upstream só esvaziava a pilha 2 minutos depois de fechar
-    // (resetTimer), então reabrir no toggle dentro desse intervalo caía na última
-    // página usada — apertar SUPER+W e depois SUPER+space trazia a página de
-    // wallpapers em vez do launcher de aplicativos. Quem abre pelo toggle chama
-    // isto antes, pra sempre começar na home. Os atalhos de página (SUPER+W,
-    // SUPER+V…) continuam empurrando a página deles.
+    // ADAPTADO: o upstream esvaziava a pilha ao fechar (no Esc) e, de novo, 2
+    // minutos depois (resetTimer). Resetar ao fechar piscava a home por cima da
+    // animação de saída, e sem reset nenhum o toggle reabria na última página
+    // usada — SUPER+W seguido de SUPER+space trazia a página de wallpapers em
+    // vez do launcher de aplicativos.
+    //
+    // O reset passou pra abertura, que é quando a janela ainda não existe: nada
+    // aparece na tela. Sem condição, porque ele também é o que limpa a busca
+    // digitada antes. Os atalhos de página (SUPER+W, SUPER+V…) não chamam isto;
+    // eles empurram a página deles por cima.
     function resetToHome() {
-        if (stack.length === 1 && currentItemName === "home")
-            return;
         reset();
     }
 
