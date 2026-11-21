@@ -790,17 +790,18 @@ deveria acompanhar o wallpaper.
 mandei `pkill -SIGUSR1 kitty` e a janela mudou na hora. O caminho inteiro funciona —
 bnchroma → `~/.config/kitty/colors.conf` → `include` → SIGUSR1. O que **não** muda é o fundo:
 `background` sai de `{{var.surface_base}}`, que é `#131313` fixo em `bnchroma/config.toml`. É de
-propósito no upstream (o wallpaper tinge o degradê `col.1..16`, não os fundos). **Perguntado ao
-usuário se quer o fundo tingido também** — seria trocar `{{var.surface_base}}` por `{{col.2.hex}}`
-no `bnchroma/templates/kitty.conf` (hoje `#15101E`, mesma luminosidade do `#131313`).
+propósito no upstream (o wallpaper tinge o degradê `col.1..16`, não os fundos). **O usuário pediu o fundo tingido**, então o
+`background` (e o `color0` junto, senão descolaria dele) passou de `{{var.surface_base}}` pra
+`{{col.2.hex}}` no `bnchroma/templates/kitty.conf` — com o wallpaper roxo de agora, `#15101E`.
+Vale só pro kitty: o `bgBase` do shell continua `#131313`, fiel ao vídeo.
 
 **O que faltava mesmo:** o `kitty.conf` do upstream nunca tinha sido portado na Fase 3. O usuário
 estava com um `kitty.conf` de 77 bytes, só com o `include` que o `link-config` acrescentava — sem
 fonte, sem padding, sem nada. Daí o prompt colado.
 
 - Novo `kitty/kitty.conf` no repo, portado de `upstream/files/home/.config/kitty/kitty.conf`.
-  Mudança proposital: `window_padding_width`/`single_window_padding_width` de 0/4 pra **10/10**,
-  porque 4 px colam o prompt no canto no monitor vertical.
+  Mudança proposital: `window_padding_width`/`single_window_padding_width` de 0/4 pra **16/16**
+  (4 px colam o prompt no canto no monitor vertical; 16 foi escolha do usuário).
 - `scripts/link-config` agora liga `~/.config/kitty/kitty.conf` pro repo (com backup `.pre-rice`)
   em vez de só acrescentar o `include` num arquivo do usuário. **Testado:** o `include colors.conf`
   relativo resolve certo mesmo com o `kitty.conf` sendo symlink — o kitty resolve pelo caminho que
