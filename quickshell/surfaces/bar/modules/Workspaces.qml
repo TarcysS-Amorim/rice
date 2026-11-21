@@ -64,7 +64,10 @@ BarModule {
             cursorShape: Qt.PointingHandCursor
             onEntered: workspaceIndicator.isHovered = true
             onExited: workspaceIndicator.isHovered = false
-            onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${parent.modelData.id}  })`)
+            // ADAPTADO: o clique passa pelo sincronizar_monitores do
+            // utils/workspaces.lua, senão a pílula troca só o monitor focado e
+            // os dois saem de sincronia com o que o SUPER+N faz.
+            onClicked: Hyprland.dispatch(`function() hl.dispatch(hl.dsp.focus({ workspace = ${parent.modelData.id} })) require("hyprland.lua.utils.workspaces").sincronizar_monitores() end`)
         }
 
         Behavior on color {

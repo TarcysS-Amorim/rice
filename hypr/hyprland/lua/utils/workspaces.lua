@@ -8,6 +8,68 @@ local M = {}
 -- ou o próprio objeto HL.Workspace ou um id numérico — ambos são
 -- HL.WorkspaceSelector válidos.
 
+-- Slots de um monitor: os workspaces não-especiais dele, ordenados por id.
+-- A posição nesta lista é o número que a barra mostra na pílula.
+local function slots_do_monitor(monitor_id)
+	local lista = {}
+	for _, ws in pairs(hl.get_workspaces()) do
+		if ws.id and ws.id >= 1 and not ws.special and ws.monitor and ws.monitor.id == monitor_id then
+			table.insert(lista, ws)
+		end
+	end
+	table.sort(lista, function(a, b)
+		return a.id < b.id
+	end)
+	return lista
+end
+
+-- Índice do workspace `ws_id` dentro dos slots de `monitor_id`, ou nil
+local function indice_do_slot(monitor_id, ws_id)
+	for i, ws in ipairs(slots_do_monitor(monitor_id)) do
+		if ws.id == ws_id then
+			return i
+		end
+	end
+	return nil
+end
+
+-- Os monitores andam juntos: todos mostram o mesmo slot. Chamado depois de uma
+-- troca de workspace, leva os outros monitores para o slot em que o monitor
+-- ativo acabou de cair e devolve o foco para onde estava.
+--
+-- O Hyprland não tem como trocar o workspace de um monitor que não está focado:
+-- `focus({ monitor = X, workspace = Y })` é aceito e ignorado (testado). O
+-- jeito que funciona é focar o monitor, trocar o workspace e voltar.
+local function sincronizar_monitores()
+	local ativo = hl.get_active_monitor()
+	local atual = hl.get_active_workspace()
+	if not ativo or not atual or atual.special then
+		return
+	end
+
+	local indice = indice_do_slot(ativo.id, atual.id)
+	if not indice then
+		return
+	end
+
+	local saiu_do_lugar = false
+	for _, mon in pairs(hl.get_monitors()) do
+		if mon.id ~= ativo.id then
+			local alvo = slots_do_monitor(mon.id)[indice]
+			local mostrando = mon.active_workspace
+			if alvo and (not mostrando or mostrando.id ~= alvo.id) then
+				hl.dispatch(hl.dsp.focus({ monitor = mon.name }))
+				hl.dispatch(hl.dsp.focus({ workspace = alvo }))
+				saiu_do_lugar = true
+			end
+		end
+	end
+
+	if saiu_do_lugar then
+		hl.dispatch(hl.dsp.focus({ monitor = ativo.name }))
+	end
+end
+
 -- Menor id livre >= 1, para materializar um slot que ainda não existe
 local function next_free_id()
 	local used = {}
@@ -89,14 +151,7 @@ local function get_target_workspace(arg, is_move) -- luacheck: ignore is_move
 		return next_free_id()
 	end
 
-	-- Índice do workspace ativo dentro dos slots deste monitor
-	local indice_ativo = nil
-	for i, ws in ipairs(monitor_workspaces) do
-		if ws.id == active_workspace.id then
-			indice_ativo = i
-			break
-		end
-	end
+	local indice_ativo = indice_do_slot(active_monitor.id, active_workspace.id)
 
 	-- next/previous andam pelos slots do monitor e param nas pontas. O upstream
 	-- criava um workspace novo ao passar do último usado, porque lá os
@@ -137,6 +192,7 @@ function M:go(arg)
 		local target = get_target_workspace(arg, false)
 		if target then
 			hl.dispatch(hl.dsp.focus({ workspace = target }))
+			sincronizar_monitores()
 		end
 	end
 end
@@ -147,6 +203,11 @@ function M:move(arg, follow)
 		local target = get_target_workspace(arg, true)
 		if target then
 			hl.dispatch(hl.dsp.window.move({ workspace = target, follow = follow }))
+			-- Só sincroniza quando o foco foi junto; num move silencioso você
+			-- continua onde estava e os outros monitores não têm que se mexer.
+			if follow then
+				sincronizar_monitores()
+			end
 		end
 	end
 end
@@ -166,4 +227,5 @@ function M:move_win(win_query, ws_query, follow)
 end
 
 M.get_target_workspace = get_target_workspace
+M.sincronizar_monitores = sincronizar_monitores
 return M

@@ -510,3 +510,39 @@ MonitorService reescrever o `monitors.json`.
 troca de workspace mede errado se o usuário encostar o mouse no outro monitor no meio — o
 monitor ativo muda e o "N-ésimo workspace deste monitor" passa a ser outro. Teste sondando a
 função numa chamada só, não olhando o foco depois de cada dispatch.
+
+### D10 — os dois monitores andam no mesmo slot (2026-11-21) ✅
+
+Decisão do usuário: a área de trabalho da AOC vertical é **sempre a mesma** da Samsung. Trocar
+de workspace troca nos dois ao mesmo tempo.
+
+**Como.** `sincronizar_monitores()` em `utils/workspaces.lua`: depois de uma troca, lê em que
+slot o monitor ativo caiu e leva os outros monitores para o slot de mesmo índice. É chamado por
+`M:go` e por `M:move` quando `follow` é verdadeiro — num move silencioso você continua onde
+estava, então os outros monitores não têm motivo para se mexer.
+
+**O Hyprland não deixa trocar o workspace de um monitor que não está focado.**
+`hl.dsp.focus({ monitor = "DP-1", workspace = 3 })` é aceito (responde `ok`) e **não faz nada** —
+testado estando no HDMI. O que funciona é a sequência focar monitor → trocar workspace → voltar
+o foco, que é o que a função faz. Ela só devolve o foco se chegou a sair do lugar.
+
+Workspace especial aberto não sincroniza (sai cedo em `atual.special`).
+
+**O clique na pílula também sincroniza.** `Workspaces.qml` disparava
+`hl.dsp.focus({ workspace = <id> })` direto, o que trocaria só o monitor focado. Agora manda uma
+função que faz o focus e chama o `sincronizar_monitores`. Vale lembrar que o `dispatch` do
+Hyprland em modo Lua embrulha o argumento em `hl.dispatch(...)`, então dá para passar uma
+`function() ... end` inteira.
+
+**Validação**
+
+| Ação | DP-1 | HDMI-A-1 |
+|---|---|---|
+| `SUPER+4` | slot 4 | slot 4 (foco) |
+| `SUPER+7` | slot 7 | slot 7 (foco) |
+| `SUPER+L` a partir do slot 1 | slot 2 | slot 2 (foco) |
+| `SUPER+H` | slot 2 → 1 | idem, com foco |
+| `SUPER+SHIFT+3` (move + segue) | slot 3 | slot 3 (foco) |
+
+O foco volta para o monitor de origem em todos os casos, e a janela focada é restaurada ao
+voltar para um slot que tinha janela.
