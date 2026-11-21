@@ -546,3 +546,67 @@ Hyprland em modo Lua embrulha o argumento em `hl.dispatch(...)`, então dá para
 
 O foco volta para o monitor de origem em todos os casos, e a janela focada é restaurada ao
 voltar para um slot que tinha janela.
+
+### Animações do launcher (2026-11-21) ✅
+
+O usuário pediu "animações no rofi". **Rofi não existe nesta máquina** — não está instalado, não
+está no `nix/`, não tem `~/.config/rofi`. O launcher deste rice é o do Quickshell (`SUPER+SPACE`).
+Confirmado com ele antes de mexer. (Para registro: o rofi mainline também não teria como atender
+o pedido — o formato `rasi` não tem `transition` nem keyframe.)
+
+**O que já existia e não precisava de nada:** `StyledListView` tem transições de `add`/`remove`/
+`removeDisplaced` prontas, e o realce da seleção já anda com `highlightMoveDuration`. O
+`ListLayout` expõe `animationsEnabled`, mas chega **desligado** do upstream — ligar faria a lista
+inteira reanimar a cada tecla digitada na busca. Deixado como está; é uma propriedade só, se o
+usuário quiser experimentar.
+
+**1. Transição de página — era o buraco de verdade.** O `showItem` trocava de página com
+`visible = false/true` seco. Agora `showItem(item, direction)`: a página que sai desliza no
+sentido contrário ao da navegação e some, o swap acontece no meio com o `pageHost` já invisível
+(por isso é `SequentialAnimation`, não duas animações concorrentes), e a que entra vem do lado
+oposto. `push` = 1, `pop` = -1, reset = 0, que vira só um cross-fade.
+
+**2. A animação de abrir/fechar do upstream nunca rodava.** Duas causas somadas:
+
+- `scale: GlobalStates.showLauncher ? 1.0 : 0.95` com `Behavior`. O `LazyLoader` do
+  `Launcher.qml` só cria o `LauncherWindow` quando `showLauncher` **já é** `true`, então o
+  binding nascia valendo 1.0 — e `Behavior` não anima valor inicial. Trocado por animação
+  explícita com `from`, que não depende de mudança de binding.
+- Ao fechar, o `LazyLoader` destruía a janela no mesmo instante, antes de qualquer saída.
+
+O conserto do fechamento tem uma sutileza: `active: showLauncher || closeHold.running` **não
+funciona** — quando o handler de `showLauncher` roda, o binding do `active` já reavaliou para
+`false` e a janela já morreu (medido: `layers=0` a 50 ms). Quem comanda o loader passou a ser uma
+propriedade própria do `Scope`, que **só o timer desliga**. Reabrir durante a saída cancela o
+timer e reaproveita a mesma janela, sem duplicar.
+
+Abrir: 250 ms, sobe 16 px, `outQuint`. Fechar: 100 ms, `inQuad` — sair depressa é o que dá
+sensação de resposta no ESC. O `closeHold` é curto de propósito: a layer toma o foco de teclado
+como exclusivo, e segurá-la além da animação atrasaria a volta do foco pro aplicativo.
+
+**3. As animações do launcher NÃO estão presas ao powersaver**, ao contrário do blur e da sombra
+(regra 8 do CLAUDE.md). Blur e sombra custam a cada frame enquanto a superfície existe; estas são
+250 ms na abertura e 100 ms na troca de página. E esta máquina fica em powersaver no dia a dia
+(`isPowerSaverEnabled: true` no `store/settings.json`), então prendê-las ao powersaver seria
+entregar o pedido com ele desligado.
+
+**Validação** (`grim` na geometria da layer, média do canal R):
+
+| Momento | Antes | Depois |
+|---|---|---|
+| imediatamente ao abrir | 24,1 | 30,0 (painel ainda transparente) |
+| 60 ms | 24,1 | 27,9 (no meio do fade) |
+| assentado | 24,1 | 27,1 |
+
+Antes era chapado nos três, o que é a assinatura de não haver animação. Ciclo de vida:
+`layers=1` a 50 ms do fechamento (animando), `layers=0` a 400 ms, foco de volta no kitty.
+Reabrir no meio da saída deixa exatamente uma janela. Push e pop conferidos por print, sem nada
+novo no `qs log`.
+
+**Pegadinha ao medir:** a primeira medição deu chapada e eu li como prova do problema do
+`LazyLoader`. Não era — o `isPowerSaverEnabled: true` estava zerando as durações, porque eu tinha
+prendido as animações ao powersaver. A medição provava o gate, não o ciclo de vida. Antes de
+medir animação aqui, confira o powersaver.
+
+**Outra:** o launcher abre no monitor focado. Um `grim` com geometria fixa do ultrawide fotografa
+o nada quando o foco está na AOC. Pegue a geometria do `hyprctl layers`.

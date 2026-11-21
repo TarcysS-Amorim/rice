@@ -24,7 +24,24 @@ PanelWindow {
 
     property Item currentPage: null
 
-    function showItem(item) {
+    // Animações do launcher.
+    //
+    // Deliberadamente NÃO presas ao powersaver, ao contrário do blur e da
+    // sombra. Aqueles custam a cada frame enquanto a superfície existe; estes
+    // são 250 ms na abertura e 100 ms na troca de página, e prendê-los ao
+    // powersaver deixaria a máquina sem animação nenhuma no dia a dia, já que
+    // é o modo em que ela costuma ficar.
+    readonly property bool animEnabled: true
+    readonly property int pageOutDuration: animEnabled ? Theme.animations.duration.faster : 0
+    readonly property int pageInDuration: animEnabled ? Theme.animations.duration.fast : 0
+    readonly property int pageSlide: 28
+    readonly property int openDuration: animEnabled ? Theme.animations.duration.standard : 0
+    readonly property int openFadeDuration: animEnabled ? Theme.animations.duration.fast : 0
+    // Tem que caber no closeHold do Launcher.qml, senão a janela some no meio.
+    readonly property int closeDuration: animEnabled ? Theme.animations.duration.faster : 0
+
+    // Troca a página na marra, sem animação nenhuma. É o showItem original.
+    function swapTo(item) {
         if (!item)
             return;
         if (root.currentPage && root.currentPage !== item)
@@ -43,6 +60,22 @@ PanelWindow {
         });
     }
 
+    // direction: 1 entrando numa página (push), -1 voltando (pop), 0 troca seca.
+    // Sem animação quando o launcher está fechado, senão a troca que o reset faz
+    // ao fechar apareceria na próxima abertura.
+    function showItem(item, direction) {
+        if (!item)
+            return;
+        if (!root.animEnabled || !root.currentPage || root.currentPage === item || !GlobalStates.showLauncher) {
+            root.swapTo(item);
+            return;
+        }
+        pageTransition.stop();
+        pageTransition.pendingItem = item;
+        pageTransition.direction = direction ?? 0;
+        pageTransition.start();
+    }
+
     StyledClippingRectangle {
         id: container
         width: 868
@@ -58,20 +91,92 @@ PanelWindow {
 
         property bool ctrlPressed: false
 
-        scale: GlobalStates.showLauncher ? 1.0 : 0.95
-        opacity: GlobalStates.showLauncher ? 1.0 : 0.0
+        // Valores de partida = fechado. Quem abre é a openAnim abaixo.
+        //
+        // O upstream usava `scale: GlobalStates.showLauncher ? 1.0 : 0.95` com
+        // Behavior, e isso nunca animava: o LazyLoader do Launcher.qml só cria
+        // esta janela quando showLauncher já é true, então o binding nascia
+        // valendo 1.0 — e Behavior não anima valor inicial. Medido com grim: a
+        // 70 ms de aberto o painel já estava assentado. Animação explícita com
+        // `from` resolve, porque não depende de mudança de binding.
+        scale: 0.95
+        opacity: 0.0
 
-        Behavior on scale {
+        transform: Translate {
+            id: openShift
+            y: 16
+        }
+
+        // Abre subindo, com outQuint, que freia no fim.
+        ParallelAnimation {
+            id: openAnim
+            running: true
+
             NumberAnimation {
-                duration: Theme.animations.duration.fast
+                target: container
+                property: "scale"
+                from: 0.95
+                to: 1.0
+                duration: root.openDuration
+                easing.type: Theme.animations.easing.outQuint
+            }
+            NumberAnimation {
+                target: container
+                property: "opacity"
+                from: 0.0
+                to: 1.0
+                duration: root.openFadeDuration
                 easing.type: Theme.animations.easing.outCubic
+            }
+            NumberAnimation {
+                target: openShift
+                property: "y"
+                from: 16
+                to: 0
+                duration: root.openDuration
+                easing.type: Theme.animations.easing.outQuint
             }
         }
 
-        Behavior on opacity {
+        // Fecha mais rápido e com inQuad: sair depressa é o que dá sensação de
+        // resposta no ESC. Só roda porque o Launcher.qml segura o LazyLoader
+        // ligado durante a saída — senão a janela seria destruída na hora.
+        ParallelAnimation {
+            id: closeAnim
+
             NumberAnimation {
-                duration: Theme.animations.duration.fast
-                easing.type: Theme.animations.easing.outCubic
+                target: container
+                property: "scale"
+                to: 0.95
+                duration: root.closeDuration
+                easing.type: Theme.animations.easing.inQuad
+            }
+            NumberAnimation {
+                target: container
+                property: "opacity"
+                to: 0.0
+                duration: root.closeDuration
+                easing.type: Theme.animations.easing.inQuad
+            }
+            NumberAnimation {
+                target: openShift
+                property: "y"
+                to: 16
+                duration: root.closeDuration
+                easing.type: Theme.animations.easing.inQuad
+            }
+        }
+
+        Connections {
+            target: GlobalStates
+            function onShowLauncherChanged() {
+                if (GlobalStates.showLauncher) {
+                    closeAnim.stop();
+                    openAnim.restart();
+                } else {
+                    openAnim.stop();
+                    closeAnim.restart();
+                }
             }
         }
 
@@ -272,22 +377,95 @@ PanelWindow {
                 Item {
                     id: pageHost
                     anchors.fill: parent
+
+                    transform: Translate {
+                        id: pageShift
+                    }
+                }
+
+                // Troca de página: a que sai desliza no sentido contrário ao da
+                // navegação e some; a que entra vem do lado oposto. Entrar numa
+                // página puxa para a esquerda, voltar puxa para a direita, e um
+                // reset (direction 0) vira só um cross-fade.
+                //
+                // O swap acontece no meio, com o pageHost já invisível, então as
+                // duas páginas nunca aparecem juntas — que é o motivo de isto ser
+                // uma SequentialAnimation e não duas animações concorrentes.
+                SequentialAnimation {
+                    id: pageTransition
+
+                    property int direction: 0
+                    property var pendingItem: null
+
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: pageHost
+                            property: "opacity"
+                            to: 0.0
+                            duration: root.pageOutDuration
+                            easing.type: Theme.animations.easing.inQuad
+                        }
+                        NumberAnimation {
+                            target: pageShift
+                            property: "x"
+                            to: -pageTransition.direction * root.pageSlide
+                            duration: root.pageOutDuration
+                            easing.type: Theme.animations.easing.inQuad
+                        }
+                    }
+
+                    ScriptAction {
+                        script: {
+                            root.swapTo(pageTransition.pendingItem);
+                            pageShift.x = pageTransition.direction * root.pageSlide;
+                        }
+                    }
+
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: pageHost
+                            property: "opacity"
+                            to: 1.0
+                            duration: root.pageInDuration
+                            easing.type: Theme.animations.easing.outCubic
+                        }
+                        NumberAnimation {
+                            target: pageShift
+                            property: "x"
+                            to: 0
+                            duration: root.pageInDuration
+                            easing.type: Theme.animations.easing.outCubic
+                        }
+                    }
                 }
 
                 Connections {
                     target: LauncherService
                     function onPushed(item, replace) {
-                        root.showItem(item);
+                        root.showItem(item, 1);
                     }
                     function onPopped() {
-                        root.showItem(LauncherService.currentItem);
+                        root.showItem(LauncherService.currentItem, -1);
                     }
                     function onResetStack() {
-                        root.showItem(LauncherService.currentItem);
+                        root.showItem(LauncherService.currentItem, 0);
                     }
                 }
 
-                Component.onCompleted: root.showItem(LauncherService.currentItem)
+                // Fechar no meio de uma transição deixaria o pageHost invisível
+                // ou deslocado na próxima abertura.
+                Connections {
+                    target: GlobalStates
+                    function onShowLauncherChanged() {
+                        if (!GlobalStates.showLauncher) {
+                            pageTransition.stop();
+                            pageHost.opacity = 1.0;
+                            pageShift.x = 0;
+                        }
+                    }
+                }
+
+                Component.onCompleted: root.showItem(LauncherService.currentItem, 0)
             }
         }
     }
