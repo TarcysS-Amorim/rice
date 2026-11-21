@@ -1,0 +1,42 @@
+# Matugen 4.x — substitui o bnchroma.
+# O degradê color1..color16 é o mesmo do bnchroma (HSL, luminosidade 2,5% → 100%),
+# gerado a partir da cor de origem escolhida (--source-color-index 0..3).
+# As cores fixas (fundos, bordas, texto) ficam em vars.json, iguais às do upstream.
+
+[config]
+version_check = false
+caching = false
+import_json_files = ["./vars.json"]
+fallback_color = "#7b7b7b"
+
+[templates.quickshell]
+input_path = "./templates/quickshell.json"
+output_path = "~/.config/quickshell/store/colors.json"
+
+[templates.kitty]
+input_path = "./templates/kitty.conf"
+output_path = "~/.config/kitty/colors.conf"
+post_hook = "pkill -SIGUSR1 kitty || true"
+
+[templates.gtk3-solid]
+input_path = "./templates/gtk-solid.css"
+output_path = "~/.themes/bn-adw/gtk-3.0/colors-solid.css"
+
+[templates.gtk4-solid]
+input_path = "./templates/gtk-solid.css"
+output_path = "~/.themes/bn-adw/gtk-4.0/colors-solid.css"
+
+[templates.gtk3-xray]
+input_path = "./templates/gtk-xray.css"
+output_path = "~/.themes/bn-adw/gtk-3.0/colors-xray.css"
+
+[templates.gtk4-xray]
+input_path = "./templates/gtk-xray.css"
+output_path = "~/.themes/bn-adw/gtk-4.0/colors-xray.css"
+index = 10
+# Força o GTK a reler o tema (mesmo truque do upstream).
+post_hook = "dconf write /org/gnome/desktop/interface/gtk-theme \"''\" && sleep 0.05 && dconf write /org/gnome/desktop/interface/gtk-theme \"'bn-adw'\" || true"
+
+[templates.main-color]
+input_path = "./templates/main-color"
+output_path = "~/.cache/bnsplit/main-color"

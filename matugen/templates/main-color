@@ -1,0 +1,1 @@
+{{ colors.source_color.default.hex | set_lightness: 41.5 }}

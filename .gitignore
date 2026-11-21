@@ -1,10 +1,12 @@
 # clone do original, 204 MB, só leitura
 /upstream/
 
-# gerado em runtime pelo bnchroma e pelo Quickshell
+# gerado em runtime pelas cores (matugen) e pelo Quickshell
 /quickshell/store/colors.json
 /quickshell/store/cache.json
 /hypr/hyprland/json/
+/assets/themes/bn-adw/gtk-3.0/colors-*.css
+/assets/themes/bn-adw/gtk-4.0/colors-*.css
 
 # saídas de build do nix
 /result

@@ -1,0 +1,104 @@
+@define-color accent_bg_color {{ colors.source_color.default.hex | set_lightness: 35 }};
+@define-color accent_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color accent_color {{ colors.source_color.default.hex | set_lightness: 61 }};
+
+@define-color destructive_bg_color {{ vars.status_error }};
+@define-color destructive_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color destructive_color {{ vars.status_error }};
+
+@define-color error_bg_color {{ vars.status_error }};
+@define-color error_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color error_color {{ vars.status_error }};
+
+@define-color success_bg_color {{ vars.status_success }};
+@define-color success_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color success_color {{ vars.status_success }};
+
+@define-color warning_bg_color {{ vars.status_warning }};
+@define-color warning_fg_color rgba(0, 0, 0, 0.87);
+@define-color warning_color {{ vars.status_warning }};
+
+@define-color window_bg_color {{ vars.surface_base }};
+@define-color window_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }}; /* Nautilus top search bar */
+@define-color view_bg_color {{ vars.surface_base }};
+@define-color view_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color headerbar_bg_color {{ vars.surface_base }};
+@define-color headerbar_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color headerbar_border_color {{ vars.border_dim }};
+@define-color headerbar_backdrop_color @window_bg_color;
+@define-color headerbar_shade_color RGB(0 0 0/50%);
+@define-color headerbar_darker_shade_color RGB(0 0 0/80%);
+@define-color sidebar_bg_color {{ vars.surface_base }};
+@define-color sidebar_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }}; /* Sidebar titles and focused indicator */
+@define-color sidebar_backdrop_color {{ vars.surface_base }};
+@define-color sidebar_shade_color RGB(0 0 0/35%);
+@define-color sidebar_border_color RGB(0 0 0/50%);
+@define-color secondary_sidebar_bg_color {{ vars.surface_base }};
+@define-color secondary_sidebar_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color secondary_sidebar_backdrop_color {{ vars.surface_sunken }};
+@define-color secondary_sidebar_shade_color RGB(0 0 0/35%);
+@define-color secondary_sidebar_border_color RGB(0 0 0/50%);
+@define-color card_bg_color RGB({{ vars.overlay_tint }}/6%);
+@define-color card_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color card_shade_color RGB(0 0 0/50%);
+@define-color dialog_bg_color {{ vars.surface_raised }};
+@define-color dialog_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color popover_bg_color {{ vars.surface_raised }};
+@define-color popover_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color popover_shade_color RGB(0 0 0/35%);
+@define-color thumbnail_bg_color {{ vars.surface_overlay }};
+@define-color thumbnail_fg_color {{ colors.source_color.default.hex | set_lightness: 100 }};
+@define-color shade_color RGB(0 0 0/35%);
+@define-color scrollbar_outline_color rgba({{ vars.scrollbar_rgb }}, 0.9);
+/* Public colors from Default */
+@define-color theme_bg_color @window_bg_color;
+@define-color theme_fg_color @window_fg_color;
+@define-color theme_base_color @view_bg_color;
+@define-color theme_text_color @view_fg_color;
+@define-color theme_selected_bg_color @accent_bg_color;
+@define-color theme_selected_fg_color @accent_fg_color;
+@define-color insensitive_bg_color mix(@window_bg_color,@view_bg_color,0.4);
+@define-color insensitive_fg_color alpha(@window_fg_color,0.5);
+@define-color insensitive_base_color @view_bg_color;
+@define-color borders alpha(currentColor,0.12);
+@define-color theme_unfocused_bg_color @window_bg_color;
+@define-color theme_unfocused_fg_color @window_fg_color;
+@define-color theme_unfocused_base_color @view_bg_color;
+@define-color theme_unfocused_text_color @view_fg_color;
+@define-color theme_unfocused_selected_bg_color @accent_bg_color;
+@define-color theme_unfocused_selected_fg_color @accent_fg_color;
+@define-color unfocused_insensitive_color @insensitive_bg_color;
+
+@define-color color1 {{ colors.source_color.default.hex | set_lightness: 2.5 }};
+@define-color color2 {{ colors.source_color.default.hex | set_lightness: 9 }};
+@define-color color3 {{ colors.source_color.default.hex | set_lightness: 15.5 }};
+@define-color color4 {{ colors.source_color.default.hex | set_lightness: 22 }};
+@define-color color5 {{ colors.source_color.default.hex | set_lightness: 28.5 }};
+@define-color color6 {{ colors.source_color.default.hex | set_lightness: 35 }};
+@define-color color7 {{ colors.source_color.default.hex | set_lightness: 41.5 }};
+@define-color color8 {{ colors.source_color.default.hex | set_lightness: 48 }};
+@define-color color9 {{ colors.source_color.default.hex | set_lightness: 54.5 }};
+@define-color color10 {{ colors.source_color.default.hex | set_lightness: 61 }};
+@define-color color11 {{ colors.source_color.default.hex | set_lightness: 67.5 }};
+@define-color color12 {{ colors.source_color.default.hex | set_lightness: 74 }};
+@define-color color13 {{ colors.source_color.default.hex | set_lightness: 80.5 }};
+@define-color color14 {{ colors.source_color.default.hex | set_lightness: 87 }};
+@define-color color15 {{ colors.source_color.default.hex | set_lightness: 93.5 }};
+@define-color color16 {{ colors.source_color.default.hex | set_lightness: 100 }};
+
+@define-color xcolor1 {{ colors.source_color.default.rgba | set_lightness: 2.5 | set_alpha: 0.8 }};
+@define-color xcolor2 {{ colors.source_color.default.rgba | set_lightness: 9 | set_alpha: 0.8 }};
+@define-color xcolor3 {{ colors.source_color.default.rgba | set_lightness: 15.5 | set_alpha: 0.8 }};
+@define-color xcolor4 {{ colors.source_color.default.rgba | set_lightness: 22 | set_alpha: 0.8 }};
+@define-color xcolor5 {{ colors.source_color.default.rgba | set_lightness: 28.5 | set_alpha: 0.8 }};
+@define-color xcolor6 {{ colors.source_color.default.rgba | set_lightness: 35 | set_alpha: 0.8 }};
+@define-color xcolor7 {{ colors.source_color.default.rgba | set_lightness: 41.5 | set_alpha: 0.8 }};
+@define-color xcolor8 {{ colors.source_color.default.rgba | set_lightness: 48 | set_alpha: 0.8 }};
+@define-color xcolor9 {{ colors.source_color.default.rgba | set_lightness: 54.5 | set_alpha: 0.8 }};
+@define-color xcolor10 {{ colors.source_color.default.rgba | set_lightness: 61 | set_alpha: 0.8 }};
+@define-color xcolor11 {{ colors.source_color.default.rgba | set_lightness: 67.5 | set_alpha: 0.8 }};
+@define-color xcolor12 {{ colors.source_color.default.rgba | set_lightness: 74 | set_alpha: 0.8 }};
+@define-color xcolor13 {{ colors.source_color.default.rgba | set_lightness: 80.5 | set_alpha: 0.8 }};
+@define-color xcolor14 {{ colors.source_color.default.rgba | set_lightness: 87 | set_alpha: 0.8 }};
+@define-color xcolor15 {{ colors.source_color.default.rgba | set_lightness: 93.5 | set_alpha: 0.8 }};
+@define-color xcolor16 {{ colors.source_color.default.rgba | set_lightness: 100 | set_alpha: 0.8 }};
