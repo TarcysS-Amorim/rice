@@ -195,7 +195,7 @@ PanelWindow {
         baseRadius: Theme.rounding.normal
         color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
         border.color: Theme.colors.borderFrameMid
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         visible: opacity >= 0.18
         opacity: (card.closing || !card.appeared) ? 0 : 1
         scale: (card.closing || !card.appeared) ? 0.92 : 1

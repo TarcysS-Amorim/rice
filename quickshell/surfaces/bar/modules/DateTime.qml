@@ -146,7 +146,7 @@ BarModule {
                             color: ColorUtils.transparentize(Theme.colors.white, 0.125)
                             border.color: ColorUtils.transparentize(Theme.colors.white, 0.22)
                             baseRadius: height / 2
-                            border.width: 1
+                            border.width: GlobalSettings.enableBorders ? 1 : 0
                             clip: true
 
                             Behavior on Layout.preferredWidth {
@@ -353,7 +353,7 @@ BarModule {
                             baseRadius: Theme.rounding.large
                             color: ColorUtils.transparentize(Theme.colors.white, 0.07)
                             border.color: ColorUtils.transparentize(Theme.colors.white, 0.15)
-                            border.width: 1
+                            border.width: GlobalSettings.enableBorders ? 1 : 0
 
                             RowLayout {
                                 anchors.fill: parent
@@ -447,7 +447,7 @@ BarModule {
         color: ColorUtils.transparentize(Theme.colors.white, 0.125)
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.22)
         baseRadius: width / 2
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
 
         MouseArea {
             anchors.fill: parent

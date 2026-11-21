@@ -281,7 +281,7 @@ ControlCenterPage {
                                 baseRadius: height / 2
                                 color: actionMouse.containsMouse ? ColorUtils.transparentize(Theme.colors.white, 0.025) : ColorUtils.transparentize(Theme.colors.white, 0.045)
                                 border.color: ColorUtils.transparentize(Theme.colors.borderMid, 0.65)
-                                border.width: 1
+                                border.width: GlobalSettings.enableBorders ? 1 : 0
 
                                 Behavior on color {
                                     ColorAnimation {

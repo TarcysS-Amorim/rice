@@ -782,7 +782,7 @@ BasePage {
             color: Theme.colors.bgSurface
             baseRadius: Theme.rounding.verylarge
             border.color: Theme.colors.borderFrameMid
-            border.width: 1
+            border.width: GlobalSettings.enableBorders ? 1 : 0
             scale: 0.95
             opacity: 0
 
@@ -821,7 +821,7 @@ BasePage {
                         Layout.alignment: Qt.AlignLeft
                         text: "Revert"
                         onClicked: MonitorService.revertChanges()
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                         border.color: Theme.colors.borderFrameMid
                     }
 
@@ -836,7 +836,7 @@ BasePage {
                         text: "Keep Changes"
                         backgroundColor: Theme.colors.primary
                         onClicked: MonitorService.keepChanges()
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                         border.color: Theme.colors.color7
                     }
                 }

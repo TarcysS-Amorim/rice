@@ -66,7 +66,7 @@ StyledClippingRectangle {
 
     color: isCompactResting ? "transparent" : (GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase)
     border.color: isCompactResting ? "transparent" : Theme.colors.borderFrame
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     clip: true
 
     Behavior on color {

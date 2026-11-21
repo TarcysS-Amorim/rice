@@ -110,7 +110,7 @@ BasePage {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 baseRadius: Theme.rounding.normal
-                border.width: 1
+                border.width: GlobalSettings.enableBorders ? 1 : 0
                 color: ColorUtils.transparentize(Theme.colors.bgElevated, 0.35)
                 border.color: ColorUtils.transparentize(Theme.colors.white, 0.15)
 
@@ -183,7 +183,7 @@ BasePage {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 baseRadius: Theme.rounding.normal
-                border.width: 1
+                border.width: GlobalSettings.enableBorders ? 1 : 0
                 color: ColorUtils.transparentize(Theme.colors.white, 0.075)
                 border.color: ColorUtils.transparentize(Theme.colors.color16, 0.20)
 

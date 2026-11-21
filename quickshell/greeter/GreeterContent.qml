@@ -427,7 +427,7 @@ Rectangle {
         color: ColorUtils.transparentize(Theme.colors.white, 0.10)
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.25)
         baseRadius: height / 2
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         clip: true
 
         Behavior on width {

@@ -23,7 +23,7 @@ StyledRectangle {
     baseRadius: height / 2
     color: mouseArea.containsPress ? ColorUtils.transparentize(root.backgroundColor, 0.40) : mouseArea.containsMouse ? ColorUtils.transparentize(root.backgroundColor, 0.80) : ColorUtils.transparentize(root.backgroundColor, 0.60)
     border.color: Theme.colors.borderFrame
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     opacity: enabled ? 1 : 0.5
 
     Behavior on color {

@@ -12,7 +12,7 @@ StyledRectangle {
 
     baseRadius: Theme.rounding.small
     color: ColorUtils.transparentize(Theme.colors.white, 0.10)
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     border.color: ColorUtils.transparentize(Theme.colors.white, 0.16)
 
     Flickable {

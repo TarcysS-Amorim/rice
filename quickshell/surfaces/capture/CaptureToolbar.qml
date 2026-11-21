@@ -28,7 +28,7 @@ StyledRectangle {
     color: Theme.colors.bgBase
     baseRadius: height / 2
     border.color: Theme.colors.borderFrameDim
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     shadow: true
 
     Behavior on anchors.topMargin {

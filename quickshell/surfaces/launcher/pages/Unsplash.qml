@@ -458,7 +458,7 @@ BasePage {
                                 anchors.fill: parent
                                 baseRadius: Theme.rounding.normal + 2
                                 border.color: ColorUtils.transparentize(Theme.colors.borderDim, 0.72)
-                                border.width: 1
+                                border.width: GlobalSettings.enableBorders ? 1 : 0
                                 color: ColorUtils.transparentize(Theme.colors.bgOverlay, 0.25)
                                 visible: !itemDelegate.isReady
 

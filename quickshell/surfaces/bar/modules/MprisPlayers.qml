@@ -240,7 +240,7 @@ BarModule {
                                         anchors.fill: parent
                                         baseRadius: currentPlayer.radius - 12 + 2 + 1
                                         color: "transparent"
-                                        border.width: 1
+                                        border.width: GlobalSettings.enableBorders ? 1 : 0
                                         border.color: "#11FFFFFF"
                                         visible: trackArtContainerImage.visible
                                     }

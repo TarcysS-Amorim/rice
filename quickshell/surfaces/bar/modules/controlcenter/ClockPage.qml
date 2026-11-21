@@ -60,7 +60,7 @@ ControlCenterPage {
         Layout.fillHeight: true
         baseRadius: Theme.rounding.large
         color: ColorUtils.transparentize(Theme.colors.white, 0.040)
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.15)
 
         ColumnLayout {

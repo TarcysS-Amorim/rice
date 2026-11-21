@@ -45,7 +45,7 @@ PanelWindow {
         shadow: true
         baseRadius: Theme.rounding.large
         border.color: Theme.colors.borderFrameMid
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
     }
 
     Item {
@@ -254,7 +254,7 @@ PanelWindow {
                                             anchors.bottomMargin: 12
                                             color: Theme.colors.bgElevated
                                             baseRadius: height / 2
-                                            border.width: 1
+                                            border.width: GlobalSettings.enableBorders ? 1 : 0
                                             border.color: Theme.colors.borderMid
 
                                             StyledText {

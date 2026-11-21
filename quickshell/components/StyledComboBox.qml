@@ -223,7 +223,7 @@ ComboBox {
             baseRadius: Theme.rounding.large
             color: root.colorBgPopup
             border.color: root.colorBorderOpen
-            border.width: 1
+            border.width: GlobalSettings.enableBorders ? 1 : 0
         }
 
         contentItem: ListView {

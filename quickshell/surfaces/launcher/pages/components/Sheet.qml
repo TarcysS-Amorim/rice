@@ -51,7 +51,7 @@ Rectangle {
         color: Theme.colors.bgSurface
         baseRadius: Theme.rounding.verylarge
         border.color: Theme.colors.borderDim
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         opacity: root.shown ? 1 : 0
         visible: opacity > 0
 

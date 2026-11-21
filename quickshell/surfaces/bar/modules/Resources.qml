@@ -48,7 +48,7 @@ BarModule {
         Layout.fillHeight: true
         color: ColorUtils.transparentize(Theme.colors.bgSurface, 0.45)
         baseRadius: root.radius - root.gap
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: Theme.colors.borderFrameDim
     }
 

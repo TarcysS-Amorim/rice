@@ -84,7 +84,7 @@ PanelWindow {
             baseRadius: height / 2
             color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
             border.color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? Theme.colors.borderDim : Theme.colors.borderFrameMid
-            border.width: 1
+            border.width: GlobalSettings.enableBorders ? 1 : 0
             visible: y < parent.height
             x: (parent.width / 2) - (width / 2)
             y: root.showPanel ? (parent.height / 2) - (height / 2) : parent.height

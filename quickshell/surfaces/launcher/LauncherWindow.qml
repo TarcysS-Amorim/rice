@@ -87,7 +87,7 @@ PanelWindow {
         anchors.verticalCenterOffset: -48
         baseRadius: Theme.rounding.large
         border.color: Theme.colors.borderFrameMid
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
 
         property bool ctrlPressed: false
 

@@ -410,7 +410,7 @@ WlSessionLock {
         color: ColorUtils.transparentize(Theme.colors.white, 0.10)
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.25)
         baseRadius: height / 2
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         opacity: LockService.showUI ? 1 : 0
 
         Behavior on width {

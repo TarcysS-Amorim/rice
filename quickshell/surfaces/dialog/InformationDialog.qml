@@ -17,7 +17,7 @@ FocusScope {
         id: root
         anchors.fill: parent
         color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.70) : Theme.colors.bgBase
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: Theme.colors.borderFrameMid
         baseRadius: (actionSelector.height / 2) + mainColumn.anchors.margins
         shadow: true

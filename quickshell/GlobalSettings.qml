@@ -40,6 +40,10 @@ Singleton {
     property bool hyprlandDPMS: _jsonData.hyprlandDPMS ?? true
     property bool enableShadow: _jsonData.enableShadow ?? true
     property bool enableRounding: _jsonData.enableRounding ?? true
+    // ADAPTADO: não existe no upstream. Desliga o contorno de 1px dos frames
+    // das superfícies e dos módulos. Os contornos que marcam estado — item
+    // selecionado, campo com foco, hover — não passam por aqui e continuam.
+    property bool enableBorders: _jsonData.enableBorders ?? false
     property bool transparentize: _jsonData.transparentize ?? true
     property bool isPowerSaverEnabled: _jsonData.isPowerSaverEnabled ?? false
     property bool forcePowerSaver: _jsonData.forcePowerSaver ?? false

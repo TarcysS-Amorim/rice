@@ -227,7 +227,7 @@ BasePage {
                         color: "transparent"
                         baseRadius: Theme.rounding.large
                         border.color: ColorUtils.transparentize(Theme.colors.white, 0.20)
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                     }
                 }
 

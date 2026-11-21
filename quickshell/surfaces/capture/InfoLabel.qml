@@ -12,7 +12,7 @@ StyledRectangle {
     baseRadius: height / 2
     width: labelText.width + 16
     height: labelText.height + 16
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     border.color: Theme.colors.gray6
     z: 15
 

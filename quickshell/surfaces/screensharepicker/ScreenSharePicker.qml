@@ -157,7 +157,7 @@ PanelWindow {
                                             anchors.bottomMargin: 8
                                             color: Theme.colors.bgElevated
                                             baseRadius: height / 2
-                                            border.width: 1
+                                            border.width: GlobalSettings.enableBorders ? 1 : 0
                                             border.color: Theme.colors.borderMid
                                             opacity: proportionalRect.opacity
 
@@ -191,7 +191,7 @@ PanelWindow {
         baseRadius: Theme.rounding.large
         color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
         border.color: Theme.colors.borderFrameMid
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         focus: true
         Component.onCompleted: forceActiveFocus()
 

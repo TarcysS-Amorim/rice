@@ -14,7 +14,7 @@ StyledRectangle {
     color: ColorUtils.transparentize(Theme.colors.bgSurface, 0.65)
     baseRadius: height / 2
     border.color: ColorUtils.transparentize(Theme.colors.borderMid, 0.5)
-    border.width: 1
+    border.width: GlobalSettings.enableBorders ? 1 : 0
     visible: opacity !== 0
 
     implicitWidth: label.implicitWidth + 16

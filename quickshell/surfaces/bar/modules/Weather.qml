@@ -45,7 +45,7 @@ BarModule {
 
         color: ColorUtils.transparentize(Theme.colors.white, 0.05)
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.12)
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
     }
 
     initialContent: Item {

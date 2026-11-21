@@ -43,7 +43,7 @@ Scope {
                     height: 64
                     color: Theme.colors.bgBase
                     border.color: Theme.colors.borderMid
-                    border.width: 1
+                    border.width: GlobalSettings.enableBorders ? 1 : 0
                     baseRadius: Theme.rounding.large
                     shadow: true
 

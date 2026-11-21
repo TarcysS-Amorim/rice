@@ -375,7 +375,7 @@ BasePage {
                 implicitWidth: chipText.implicitWidth + 12
                 baseRadius: height / 2
                 color: ColorUtils.transparentize(chipColor, 0.35)
-                border.width: 1
+                border.width: GlobalSettings.enableBorders ? 1 : 0
                 border.color: ColorUtils.transparentize(chipColor, 0.75)
 
                 StyledText {
@@ -409,7 +409,7 @@ BasePage {
 
                         baseRadius: height / 2
                         color: ColorUtils.transparentize(chipColor, 0.35)
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                         border.color: ColorUtils.transparentize(chipColor, 0.75)
 
                         StyledText {
@@ -678,7 +678,7 @@ BasePage {
                         text: root.taskSubmitting ? "Adding…" : "Add Task"
                         enabled: !root.taskSubmitting && titleField.text.trim() !== ""
                         onClicked: root.submitTaskSheet()
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                         border.color: ColorUtils.transparentize(Theme.colors.white, 0.2)
                     }
                 }

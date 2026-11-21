@@ -40,7 +40,7 @@ Item {
 
                 StyledRectangle {
                     anchors.fill: parent
-                    border.width: 1
+                    border.width: GlobalSettings.enableBorders ? 1 : 0
                     border.color: ColorUtils.transparentize(Theme.colors.white, 0.65)
                     baseRadius: parent.radius
                     color: "transparent"

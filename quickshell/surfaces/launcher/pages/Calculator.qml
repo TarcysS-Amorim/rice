@@ -171,7 +171,7 @@ BasePage {
             visible: !!(root.expression && root.results && root.results.length > 0)
             color: ColorUtils.transparentize(Theme.colors.white, 0.05)
             border.color: ColorUtils.transparentize(Theme.colors.white, 0.12)
-            border.width: 1
+            border.width: GlobalSettings.enableBorders ? 1 : 0
 
             RowLayout {
                 anchors.fill: parent

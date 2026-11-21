@@ -104,7 +104,7 @@ BarModule {
                         anchors.fill: parent
                         baseRadius: parent.radius
                         color: "transparent"
-                        border.width: 1
+                        border.width: GlobalSettings.enableBorders ? 1 : 0
                         border.color: ColorUtils.transparentize(Theme.colors.white, 0.10)
                     }
 

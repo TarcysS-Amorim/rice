@@ -56,7 +56,9 @@ StyledRectangle {
     color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
     baseRadius: Theme.rounding.large
     border.color: notification.urgency === NotificationUrgency.Critical ? Theme.colors.error : Theme.colors.borderFrameMid
-    border.width: 1
+    // O contorno vermelho de urgência crítica é sinal, não enfeite, então fica
+    // mesmo com enableBorders desligado. O frame comum some como os outros.
+    border.width: notification.urgency === NotificationUrgency.Critical ? 1 : (GlobalSettings.enableBorders ? 1 : 0)
 
     Behavior on implicitHeight {
         NumberAnimation {
@@ -505,7 +507,7 @@ StyledRectangle {
         height: root.actionRowHeight - 8
         baseRadius: height / 2
         color: pillHover.containsMouse ? ColorUtils.transparentize(Theme.colors.white, 0.15) : ColorUtils.transparentize(Theme.colors.bgOverlay, 0.40)
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: ColorUtils.transparentize(Theme.colors.borderMid, 0.50)
 
         Behavior on color {

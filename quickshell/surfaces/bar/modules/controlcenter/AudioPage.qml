@@ -41,7 +41,7 @@ ControlCenterPage {
         height: childrenRect.height + 20
         color: ColorUtils.transparentize(Theme.colors.white, 0.045)
         baseRadius: Theme.rounding.large
-        border.width: 1
+        border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: ColorUtils.transparentize(Theme.colors.white, 0.15)
 
         ColumnLayout {

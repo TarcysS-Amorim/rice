@@ -610,3 +610,58 @@ medir animação aqui, confira o powersaver.
 
 **Outra:** o launcher abre no monitor focado. Um `grim` com geometria fixa do ultrawide fotografa
 o nada quando o foco está na AOC. Pegue a geometria do `hyprctl layers`.
+
+### D11 — perfil de desempenho fixo, e Quickshell sem borders (2026-11-21) ✅
+
+**Perfil de energia.** Decisão do usuário: desempenho máximo o tempo todo.
+`powerprofilesctl set performance`. O `power-profiles-daemon` guarda o perfil em
+`/var/lib/power-profiles-daemon/state.ini`, então sobrevive a reboot — não precisa de nada no
+`configuration.nix`.
+
+A máquina estava em `power-saver`, o que num desktop Ryzen sem bateria não faz sentido. Provável
+resíduo do painel de energia do GNOME, de onde este sistema migrou; o PPD não troca de perfil
+sozinho num desktop.
+
+Isso destrava o visual, porque a cadeia inteira depende dele:
+
+```
+powerprofilesctl set performance
+  → PowerProfiles.profile muda
+  → PowerSaverService.qml:24 chama applyPowerSaverMode(false)
+  → GlobalSettings.isPowerSaverEnabled = false   (store/settings.json)
+  → HyprlandService grava json/powersaver.json { enabled: false }
+  → hyprctl reload: decoration.lua:27 libera o blur do Hyprland
+```
+
+Conferido ponta a ponta: governor `performance`, `isPowerSaverEnabled: false`,
+`powersaver.json` com `enabled: false`, `decoration:blur:enabled` e `decoration:shadow:enabled`
+em `true`.
+
+**Blur.** Não precisou de nada: o `layerrules.lua:14-22` já tinha `blur = true` para
+`quickshell:.*`. Ele não aparecia porque as superfícies estavam **opacas** — 14 arquivos usam
+`GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled`, e o powersaver ligado
+caía no ramo opaco. Blur sobre superfície opaca não rende nada. Com o perfil em performance as
+superfícies voltaram a ser translúcidas e o blur apareceu.
+
+**Borders.** Novo `GlobalSettings.enableBorders`, padrão `false`, no mesmo estilo de
+`enableShadow` e `enableRounding` (não existe no upstream). 48 contornos de frame viraram
+`border.width: GlobalSettings.enableBorders ? 1 : 0`.
+
+A separação foi entre **frame** e **estado**: contorno que só decora a borda de uma superfície ou
+módulo sai; contorno que comunica alguma coisa fica. Ficaram de fora, de propósito:
+
+- item selecionado e hover (`ListItemBackground`, alt-tab, systray, screenshare picker, emojis)
+- campo de texto com foco (`Tasks`, `Unsplash`, `Wallhaven`, resposta de notificação)
+- estado de controle (`StyledSwitch`, `StyledTabBar`, rede/bluetooth conectado)
+- `NotificationItem.qml:59`, caso especial: o contorno vermelho de urgência crítica é sinal, não
+  enfeite, então continua mesmo com `enableBorders` desligado — só o frame comum some
+
+Sem isso não dá para ver o que está selecionado na lista do launcher.
+
+**Validação.** `grim` na barra e no launcher: pílulas e painel sem contorno, translúcidos, com o
+vermelho do wallpaper atravessando; o item selecionado do launcher mantém a borda. `qs log` sem
+nada novo.
+
+**Para lembrar:** `hyprctl getoption decoration:blur:enabled` responde pelo blur de **janelas**.
+O blur das superfícies do Quickshell é outra coisa — vem do `layerrule`, e `hyprctl layers` não
+mostra as regras aplicadas. Para conferir, olhe o `layerrules.lua` e tire print.
