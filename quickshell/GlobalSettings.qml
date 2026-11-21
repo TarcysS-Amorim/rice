@@ -44,6 +44,9 @@ Singleton {
     // das superfícies e dos módulos. Os contornos que marcam estado — item
     // selecionado, campo com foco, hover — não passam por aqui e continuam.
     property bool enableBorders: _jsonData.enableBorders ?? false
+    // ADAPTADO: não existe no upstream. Soltar o mouse na seleção já dispara a
+    // captura, sem precisar confirmar no Enter ou na barra de ferramentas.
+    property bool captureOnRelease: _jsonData.captureOnRelease ?? true
     property bool transparentize: _jsonData.transparentize ?? true
     property bool isPowerSaverEnabled: _jsonData.isPowerSaverEnabled ?? false
     property bool forcePowerSaver: _jsonData.forcePowerSaver ?? false

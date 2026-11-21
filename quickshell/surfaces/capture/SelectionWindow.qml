@@ -334,9 +334,32 @@ PanelWindow {
         }
 
         onReleased: mouse => {
+            // Soltar o mouse já dispara a captura, sem passar pelo Enter nem pela
+            // barra de ferramentas. Vale só para um arrasto novo: terminar de
+            // mover ou de redimensionar uma seleção que já existia não captura,
+            // senão não dava para ajustar nada.
+            //
+            // O modo (snapshot, gravação, lens, ocr) continua valendo — ele é
+            // escolhido ANTES de arrastar, com 1-4 ou TAB, e o captureSelection
+            // respeita o que estiver selecionado. snapshot, que é o padrão, já
+            // termina em `wl-copy --type image/png` no ScreenCapture.qml.
+            //
+            // Press que o toolbar consome não chega aqui, então não precisa de
+            // guarda para ele: o isDragging nem chega a ligar.
+            const arrastouSelecao = window.manager.isDragging && !selection.isMoving && !selection.isResizing;
+
             window.manager.isDragging = false;
             selection.isMoving = false;
             selection.isResizing = false;
+
+            if (!GlobalSettings.captureOnRelease || !arrastouSelecao)
+                return;
+
+            // Clique seco ou arrasto de dois pixels não é seleção.
+            if (!selection.visible || selection.width < 8 || selection.height < 8)
+                return;
+
+            selection.captureSelection();
         }
     }
 

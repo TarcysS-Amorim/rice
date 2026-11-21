@@ -88,6 +88,11 @@ Singleton {
             Quickshell.execDetached(["touch", `${trim(cacheJsonFile)}`]);
             Quickshell.execDetached(["touch", `${trim(qalcHistory)}`]);
 
+            // ADAPTADO: o upstream só criava os diretórios temporários e nunca o
+            // de destino. Sem ele o `magick -crop` do modo snapshot sai com 1
+            // ("unable to open image"), o onExited pula o handleScreenshotSuccess
+            // e o print não chega na clipboard nem notifica — falha calada.
+            Quickshell.execDetached(["mkdir", "-p", `${trim(screenshotDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(screenshotTempDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(bnclipDecodeTempDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(colorPickerTempDir)}`]);

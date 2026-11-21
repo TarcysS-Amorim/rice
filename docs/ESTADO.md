@@ -665,3 +665,49 @@ nada novo.
 **Para lembrar:** `hyprctl getoption decoration:blur:enabled` responde pelo blur de **janelas**.
 O blur das superfícies do Quickshell é outra coisa — vem do `layerrule`, e `hyprctl layers` não
 mostra as regras aplicadas. Para conferir, olhe o `layerrules.lua` e tire print.
+
+### D12 — soltar o mouse já tira o print (2026-11-21) ✅
+
+Pedido: `SUPER + SHIFT + S` abre a seleção e, ao soltar o mouse, o print da área sai direto para
+a clipboard.
+
+**O atalho e quase todo o caminho já existiam.** `keybindings.lua:191` já chamava
+`qs ipc call screencapture region`, e o modo `snapshot` do `ScreenCapture.qml` já termina em
+`wl-copy --type image/png`. O que faltava era só o gatilho: o `onReleased` do `SelectionWindow`
+apenas encerrava o arrasto, e a captura dependia de confirmar no Enter ou na barra de ferramentas.
+
+Agora o `onReleased` chama o mesmo `selection.captureSelection()` do Enter, atrás de
+`GlobalSettings.captureOnRelease` (novo, padrão `true`). Duas guardas:
+
+- só dispara em **arrasto novo**; terminar de mover ou redimensionar uma seleção existente não
+  captura, senão não dava para ajustar nada
+- seleção menor que 8x8 é ignorada, para um clique seco não virar print de um pixel
+
+Os modos continuam todos acessíveis, porque são escolhidos **antes** de arrastar, com 1-4 ou
+TAB: arrastar com `ocr` selecionado solta o texto na clipboard, com `recording` começa a gravar,
+e assim por diante. Press que o toolbar consome não chega ao `MouseArea` (ele tem `z: 99`), então
+clicar nos botões não vira captura acidental.
+
+**Bug do port que isso destapou: o diretório de destino nunca era criado.** O
+`Paths.qml:Component.onCompleted` fazia `mkdir -p` só nos temporários; o `screenshotDir`
+(`~/Imagens/Screenshots`, via `xdg-user-dir PICTURES`) ficava de fora. Sem ele o
+`magick -crop` sai com 1 —
+
+```
+magick: unable to open image '/home/fall/Imagens/Screenshots/x.png': Arquivo ou diretório inexistente
+```
+
+— o `onExited` do `cropProcess` pula o `handleScreenshotSuccess`, e o print **não chega na
+clipboard nem notifica**. Falha totalmente calada: nada no `qs log`. Corrigido com mais um
+`mkdir -p` na mesma lista.
+
+**Validação.** Dependências conferidas: `magick`, `grim`, `wl-copy`, `tesseract`, `notify-send`
+presentes. Overlay abre e fecha limpo (`quickshell:regionSelector` nos dois monitores, ESC
+encerra), sem nada no `qs log`. Caminho de clipboard testado ponta a ponta por
+`qs ipc call screencapture full`, que usa o mesmo `handleScreenshotSuccess`: a clipboard saiu de
+`text/plain` para `image/png`, voltou um PNG de 4520x1920, e o arquivo apareceu em
+`~/Imagens/Screenshots/`.
+
+**O que não deu para testar aqui:** o arrasto em si. Não há `ydotool` nesta máquina e o `wtype`
+só faz teclado, então não dá para sintetizar botão do mouse. Tudo de `captureSelection()` para
+baixo está verificado; o gatilho do `onReleased` precisa de um arrasto de verdade.
