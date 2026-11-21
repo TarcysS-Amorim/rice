@@ -20,6 +20,7 @@ links=(
   "hypr/hyprland:$HOME/.config/hypr/hyprland"
   "hypr/hyprland.lua:$HOME/.config/hypr/hyprland.lua"
   "bnchroma:$HOME/.config/bnchroma"
+  "kitty/kitty.conf:$HOME/.config/kitty/kitty.conf"
   "scripts:$HOME/.local/share/bnsplit/scripts"
   "assets/themes/bn-adw:$HOME/.themes/bn-adw"
 )
@@ -57,17 +58,11 @@ mkdir -p -- "$HOME/.local/state/bnsplit"
 mkdir -p -- "$HOME/.cache/bnsplit"
 mkdir -p -- "$HOME/Pictures/Wallpapers"
 
-# O kitty.conf é arquivo do usuário, não do repo — só garantimos a linha que
-# puxa as cores que o bnchroma escreve ao lado.
-kitty_conf="$HOME/.config/kitty/kitty.conf"
-mkdir -p -- "$(dirname -- "$kitty_conf")"
-touch -- "$kitty_conf"
-if ! grep -qE '^[[:space:]]*include[[:space:]]+colors\.conf[[:space:]]*$' "$kitty_conf"; then
-  printf '\n# cores geradas pelo bnchroma a cada troca de wallpaper\ninclude colors.conf\n' >>"$kitty_conf"
-  printf 'kitty   include colors.conf acrescentado em %s\n' "$kitty_conf"
-else
-  printf 'ok      %s já inclui colors.conf\n' "$kitty_conf"
-fi
+# O kitty.conf agora vem do repo (kitty/kitty.conf, na lista de links acima).
+# O `include colors.conf` dele resolve relativo a ~/.config/kitty mesmo sendo
+# symlink — testado —, que é onde o bnchroma grava as cores.
+# O colors.conf precisa existir na primeira execução, senão o kitty reclama.
+touch -- "$HOME/.config/kitty/colors.conf"
 
 # settings.json guarda estado por máquina (fora do git). Semeia o monitor da
 # barra na primeira execução; depois quem manda é o próprio shell.

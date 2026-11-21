@@ -51,6 +51,7 @@ nix/pkgs/           bnchroma.nix, bnclip.nix
 quickshell/         o shell portado
 hypr/hyprland/lua/  módulos Lua do Hyprland portados
 bnchroma/           config.toml + templates
+kitty/              kitty.conf (as cores vêm do colors.conf que o bnchroma grava ao lado)
 arquivo/            avaliação do matugen, descartada (D13): MATUGEN.md + config e templates
 scripts/            scripts auxiliares portados ($BN_SCRIPTS)
 assets/             fontes, tema GTK bn-adw, ícones, wallpaper padrão
