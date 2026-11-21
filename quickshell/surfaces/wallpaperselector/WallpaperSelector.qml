@@ -38,7 +38,8 @@ PanelWindow {
     // Com o powersaver ligado, cada card vira um retângulo reto: some a máscara
     // (uma camada com MultiEffect por card visível, uns 12 ao mesmo tempo).
     readonly property bool lightMode: GlobalSettings.isPowerSaverEnabled
-    readonly property int animDuration: lightMode ? 200 : 350
+    // Sai da tabela do Theme, pra andar junto com o animationSpeed global.
+    readonly property int animDuration: lightMode ? Theme.animations.duration.normal : Theme.animations.duration.slower
 
     readonly property var model: WallpaperService.items
     readonly property int total: model.length

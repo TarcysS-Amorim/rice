@@ -837,3 +837,35 @@ descoberto nas superfícies do Quickshell.
 **Confirmado de quebra:** o kitty **relê o `kitty.conf` sozinho** quando o arquivo muda (o processo
 `kitten __watch_conf__` cuida disso). Só o `colors.conf` é que precisa do `SIGUSR1`, porque não
 está na lista observada — e é o bnchroma que manda.
+
+### Animações mais rápidas (2026-11-21) ✅
+
+Pedido do usuário: "mais rápidas, sem atraso quase nenhum, mas ainda perceptíveis". Mexe em dois
+lugares independentes.
+
+**Quickshell.** O `Theme.qml` ganhou `animationSpeed` (0.6), e a tabela `animations.duration`
+inteira passou a ser derivada dele em vez de números soltos. Vale por dois motivos: fica um botão
+só pra ajustar, e as **relações entre os tempos continuam valendo** em qualquer fator — o
+`closeHold` do `Launcher.qml` é `duration.faster + 20` e o `closeDuration` do `LauncherWindow` é
+`duration.faster`, então eles não desencontram.
+
+| | upstream | agora (0.6) |
+|---|---|---|
+| `faster` | 100 | 60 |
+| `fast` | 150 | 90 |
+| `normal` | 200 | 120 |
+| `standard` (abrir o launcher) | 250 | 150 |
+| `slower` | 350 | 210 |
+
+O `animDuration` do seletor de wallpaper, que estava fixo em 350/200 vindo do skwd-wall, passou a
+sair da tabela (`slower` / `normal`), senão ficaria fora do compasso do resto.
+
+**Hyprland** (`config/animations.lua`). A unidade do `speed` é o decissegundo. De `3` (300 ms) para:
+
+- **camadas** (`layersIn`/`layersOut`: launcher, seletor, OSD, notificações) → `1.5` (150 ms),
+  que são as que mais incomodam quando demoram;
+- **janelas e workspaces** → `2` (200 ms).
+
+Os leafs já desligados no upstream (`border`, `fade*`, `monitorAdded`) continuam desligados.
+
+Conferido com `hyprctl -j animations`: `layersIn` 1.5, `windows` 2.0, `workspaces` 2.0.

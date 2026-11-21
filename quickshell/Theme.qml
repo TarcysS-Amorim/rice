@@ -123,21 +123,28 @@ Singleton {
             notificationPopupHeight: 110
         })
 
+    // ADAPTADO: fator global de velocidade das animações, a pedido do usuário —
+    // "mais rápidas, quase sem atraso, mas ainda perceptíveis". 1.0 são os tempos
+    // do upstream. Mexa só aqui: a tabela inteira abaixo é derivada dele, e as
+    // relações entre os tempos (o closeHold do launcher, por exemplo, depende do
+    // `faster`) continuam valendo em qualquer fator.
+    readonly property real animationSpeed: 0.6
+
     readonly property var animations: ({
             duration: ({
                     instant: 0,
-                    fastest: 50,
-                    faster: 100,
-                    fast: 150,
-                    normal: 200,
-                    standard: 250,
-                    slow: 300,
-                    slower: 350,
-                    slowest: 400,
-                    verySlow: 500,
-                    long: 750,
-                    veryLong: 1000,
-                    extraLong: 1200
+                    fastest: Math.round(50 * root.animationSpeed),
+                    faster: Math.round(100 * root.animationSpeed),
+                    fast: Math.round(150 * root.animationSpeed),
+                    normal: Math.round(200 * root.animationSpeed),
+                    standard: Math.round(250 * root.animationSpeed),
+                    slow: Math.round(300 * root.animationSpeed),
+                    slower: Math.round(350 * root.animationSpeed),
+                    slowest: Math.round(400 * root.animationSpeed),
+                    verySlow: Math.round(500 * root.animationSpeed),
+                    long: Math.round(750 * root.animationSpeed),
+                    veryLong: Math.round(1000 * root.animationSpeed),
+                    extraLong: Math.round(1200 * root.animationSpeed)
                 }),
             easing: ({
                     // x1
