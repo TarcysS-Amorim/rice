@@ -54,6 +54,14 @@ template = "~/.config/bnchroma/templates/kitty.conf"
 output = "~/.config/kitty/colors.conf"
 command = "pkill -SIGUSR1 kitty"
 
+# O neovim lê este arquivo e tinge o tokyonight com ele. Não tem `command`:
+# o próprio plugin fica de olho no arquivo (vim.uv.fs_poll), então todo nvim
+# aberto se retinge sozinho, sem precisar achar socket nem mandar sinal.
+[[templates]]
+name = "nvim"
+template = "~/.config/bnchroma/templates/nvim.json"
+output = "~/.cache/bnsplit/nvim-palette.json"
+
 [[templates]]
 name = "gtk-solid"
 template = "~/.config/bnchroma/templates/gtk-solid.css"

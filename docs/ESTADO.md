@@ -869,3 +869,49 @@ sair da tabela (`slower` / `normal`), senão ficaria fora do compasso do resto.
 Os leafs já desligados no upstream (`border`, `fade*`, `monitorAdded`) continuam desligados.
 
 Conferido com `hyprctl -j animations`: `layersIn` 1.5, `windows` 2.0, `workspaces` 2.0.
+
+### Tema do neovim seguindo o wallpaper (2026-11-21) ✅
+
+Pedido do usuário: o LazyVim dele tinha que seguir a paleta do resto do sistema, **com sintaxe
+colorida de verdade** (não monocromática) e **retingindo ao vivo**.
+
+**O problema de fundo.** O bnchroma entrega um degradê de **um tom só** — 16 passos de
+luminosidade da cor de origem. Um tema montado só com isso fica monocromático, e `string`,
+`função` e `variável` viram a mesma cor. Era a escolha que eu tinha oferecido e que o usuário
+recusou, com razão.
+
+**A saída:** não gerar tema nenhum. O **tokyonight já vem com o LazyVim** (está no `lazy-lock.json`,
+junto do catppuccin) e expõe `on_colors`/`on_highlights`, que deixam trocar a paleta por código.
+Então o tema inteiro dele — treesitter, LSP, lualine, noice, todos os plugins — é preservado, e a
+gente só **gira o matiz da paleta** até cair no tom do wallpaper. Zero plugin novo, zero rede.
+
+**Peças**
+
+- `bnchroma/templates/nvim.json` → `~/.cache/bnsplit/nvim-palette.json`, com `source` e os 16
+  degraus. **Sem `command`**: quem observa o arquivo é o próprio neovim.
+- `nvim/bnchroma/lua/bnchroma/init.lua`: plugin local (o lazy aceita `dir = ...`), com a
+  matemática de cor, o `on_colors`/`on_highlights` e o observador.
+- `nvim/plugins-bnchroma.lua`: a spec do lazy, ligada em
+  `~/.config/nvim/lua/plugins/bnchroma.lua` pelo `link-config`. O
+  `lua/plugins/colorscheme.lua` antigo (que fixava o `nord`) virou `.pre-rice`.
+
+**Decisões de cor, cada uma por um motivo que apareceu testando**
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D16 | Girar o matiz da paleta do tokyonight em vez de gerar um tema. | O degradê de um tom só não distingue sintaxe; o tokyonight já tem contraste resolvido e cobertura de plugin que eu não ia reproduzir à mão. |
+| D17 | **A luminância é preservada no giro**, não o `L` do HSL. | Girar só o matiz deixou `Type` em `#292bdf`, azul escuro demais pra ler: em HSL, azul e ciano com o mesmo `L` têm brilho percebido muito diferente. Agora o `L` é achado por busca binária até bater a luminância relativa (WCAG) da cor original. O mesmo `Type` virou `#acacf3`. |
+| D18 | Erro, aviso, info, dica, git e diff **não giram**. | São cor com significado, não estilo. Vermelho de erro girado para verde troca o recado. |
+| D19 | Comentário e bordas com saturação limitada a 22%. | Num wallpaper forte, o degrau 8 do degradê sai vivo o bastante pra competir com a sintaxe — o oposto do que um comentário é. No teste com origem roxa saturada, o comentário saiu `#7e1dd7`; com o teto, `#7b5f95`. |
+| D20 | Cor de origem com saturação abaixo de 5% não gira nada. | Matiz de cinza é ruído: giraria a paleta por um ângulo aleatório, sem relação com a tela. Os **fundos continuam saindo do degradê** mesmo nesse caso, que é o que faz o editor casar com o terminal. |
+
+**Retingir ao vivo:** `vim.uv.fs_poll` de 1 s no arquivo da paleta (um `stat` por segundo), e ao
+mudar reaplica o colorscheme. `fs_poll` e não `fs_event` de propósito: o bnchroma reescreve o
+arquivo, e observador de inode para de disparar quando o arquivo é substituído.
+
+**Testado** com nvim headless: paleta trocada por fora com o editor aberto, `Normal` do fundo saiu
+de `#191915` para `#180628` sem reiniciar. E o giro conferido numa origem saturada — `Function`
+roxo, `String` verde, `DiagnosticError` continuando vermelho.
+
+**Nota:** o wallpaper de agora tem saturação de 9,7% na cor de origem, então o giro é discreto.
+Com um wallpaper mais colorido a diferença fica óbvia.

@@ -21,6 +21,7 @@ links=(
   "hypr/hyprland.lua:$HOME/.config/hypr/hyprland.lua"
   "bnchroma:$HOME/.config/bnchroma"
   "kitty/kitty.conf:$HOME/.config/kitty/kitty.conf"
+  "nvim/plugins-bnchroma.lua:$HOME/.config/nvim/lua/plugins/bnchroma.lua"
   "scripts:$HOME/.local/share/bnsplit/scripts"
   "assets/themes/bn-adw:$HOME/.themes/bn-adw"
 )
