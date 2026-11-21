@@ -24,7 +24,10 @@ local function next_free_id()
 end
 
 -- Internal helper to calculate the target workspace based on the action argument
-local function get_target_workspace(arg, is_move)
+-- is_move distinguia, no upstream, quantas janelas sobravam antes de criar um
+-- workspace novo. Com os 9 slots persistentes isso não decide mais nada, mas o
+-- parâmetro fica porque M:move o passa.
+local function get_target_workspace(arg, is_move) -- luacheck: ignore is_move
 	local active_monitor = hl.get_active_monitor()
 	local active_workspace = hl.get_active_workspace()
 
@@ -54,9 +57,6 @@ local function get_target_workspace(arg, is_move)
 		return a.id < b.id
 	end)
 
-	local first_ws = monitor_workspaces[1]
-	local last_ws = monitor_workspaces[#monitor_workspaces]
-
 	-- Helper to find the last non-empty workspace on the current monitor
 	local function get_last_non_empty()
 		for i = #monitor_workspaces, 1, -1 do
@@ -72,40 +72,44 @@ local function get_target_workspace(arg, is_move)
 		local target_ws = monitor_workspaces[arg]
 		if target_ws then
 			if target_ws.id == active_workspace.id then
+				-- Já estamos neste workspace. O upstream voltava para o anterior
+				-- (previous_per_monitor); aqui não faz nada, que é o que o
+				-- usuário espera de apertar SUPER+N duas vezes.
+				-- A exceção é com um workspace especial aberto: aí o SUPER+N
+				-- refoca o workspace normal, fechando o especial.
 				if hl.get_active_special_workspace() ~= nil then
 					return active_workspace
-				else
-					return "previous_per_monitor"
 				end
+				return nil
 			end
 			return target_ws
 		end
-		-- O slot ainda não existe: cria um workspace novo no monitor ativo
+		-- Com os workspaces persistentes do workspacerules.lua este caso não
+		-- deve acontecer para 1..9; fica como rede para um monitor fora da lista.
 		return next_free_id()
 	end
 
-	if arg == "next" then
-		-- If on the last workspace of the monitor and it's empty, stop
-		if last_ws and active_workspace.id == last_ws.id and active_workspace.windows == 0 then
-			return nil
+	-- Índice do workspace ativo dentro dos slots deste monitor
+	local indice_ativo = nil
+	for i, ws in ipairs(monitor_workspaces) do
+		if ws.id == active_workspace.id then
+			indice_ativo = i
+			break
 		end
+	end
 
-		local last_non_empty = get_last_non_empty()
-		-- Next on the last non-empty workspace opens a new one
-		if last_non_empty and active_workspace.id == last_non_empty.id then
-			-- For move, only create new if there's at least one OTHER window
-			local threshold = is_move and 1 or 0
-			if active_workspace.windows > threshold then
-				return global_max_id + 1
-			end
-			return nil
-		else
-			return "m+1"
+	-- next/previous andam pelos slots do monitor e param nas pontas. O upstream
+	-- criava um workspace novo ao passar do último usado, porque lá os
+	-- workspaces são dinâmicos; aqui os 9 já existem (ver workspacerules.lua),
+	-- então andar de slot em slot é o que corresponde às pílulas da barra.
+	if arg == "next" then
+		if indice_ativo then
+			return monitor_workspaces[indice_ativo + 1]
 		end
+		return "m+1"
 	elseif arg == "previous" then
-		-- If on the first workspace of the monitor, stop
-		if first_ws and active_workspace.id == first_ws.id then
-			return nil
+		if indice_ativo then
+			return monitor_workspaces[indice_ativo - 1]
 		end
 		return "m-1"
 	elseif arg == "last" then
@@ -114,27 +118,14 @@ local function get_target_workspace(arg, is_move)
 	elseif arg == "back" then
 		return "previous_per_monitor"
 	elseif arg == "new" then
-		if is_move then
-			-- If on the last workspace of the monitor and it's empty, stop
-			if last_ws and active_workspace.id == last_ws.id and active_workspace.windows == 0 then
-				return nil
-			end
-
-			local last_non_empty = get_last_non_empty()
-			if last_non_empty and active_workspace.id == last_non_empty.id then
-				local threshold = is_move and 1 or 0
-				if active_workspace.windows > threshold then
-					return global_max_id + 1
-				end
-				return nil
-			else
-				return global_max_id + 1
-			end
-		else
-			if active_workspace.windows > 0 then
-				return global_max_id + 1
+		-- Primeiro slot livre deste monitor; se os 9 estiverem ocupados, abre um
+		-- slot extra no fim.
+		for _, ws in ipairs(monitor_workspaces) do
+			if ws.windows == 0 and ws.id ~= active_workspace.id then
+				return ws
 			end
 		end
+		return global_max_id + 1
 	end
 
 	return nil

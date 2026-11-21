@@ -462,3 +462,51 @@ Conserto: `no_hardware_cursors = 0`. O plano de cursor do hardware funciona nos 
 E `hyprctl dispatch` embrulha o argumento em `hl.dispatch(...)`, então o que você passa tem que
 ser um `HL.Dispatcher` ou uma função — é assim que dá pra testar um bind direto:
 `hyprctl dispatch 'require("hyprland.lua.utils.workspaces"):go(2)'`.
+
+### Correção: as 9 pílulas da barra eram enfeite (2026-11-21) ✅
+
+O usuário notou que a barra mostra 9 workspaces mas só dava para usar dois. Estava certo, e a
+causa era o mesmo buraco do `m~N`.
+
+**O que a barra espera.** `surfaces/bar/modules/Workspaces.qml` filtra os workspaces do monitor
+focado, ordena por id e numera as pílulas pela **posição** (`groupStart + index + 1`), não pelo
+id. O que falta para fechar 9 vira `_isPadding`: opacidade 0.35 e sem `MouseArea`. Ou seja, as
+pílulas apagadas são placeholders de propósito — no upstream elas acendem conforme você cria os
+workspaces, e o `m~N` dá conta de pular direto para o slot N criando o que faltar.
+
+**Por que não dava.** Sem o `m~N`, o fallback que eu tinha posto (`next_free_id()`) devolvia o
+menor id livre, não o slot pedido. E o Hyprland destrói todo workspace vazio que perde o foco,
+então os slots nunca se acumulavam. Medido: estando na ws 2 do HDMI, `SUPER+5` criava a ws 3 e
+**acendia a pílula 2**, não a 5.
+
+**Conserto: 9 workspaces persistentes por monitor** (`rules/workspacerules.lua`). Ids em blocos
+de 10 na ordem da lista de monitores — DP-1 fica com 1..9, HDMI-A-1 com 11..19. Os ids não
+aparecem na interface, já que a barra numera por posição; o bloco existe só para cada monitor
+ter faixa própria. A lista de monitores saiu de `monitors.lua` para `utils/monitores.lua`,
+porque agora o workspacerules precisa dela também e os dois têm que concordar quando o
+MonitorService reescrever o `monitors.json`.
+
+**Dois ajustes que vieram junto:**
+
+- `SUPER+N` estando já no workspace N **não faz mais nada**. O upstream devolvia
+  `previous_per_monitor`, então apertar `SUPER+2` duas vezes jogava você de volta na 1. Com um
+  workspace especial aberto o comportamento continua: `SUPER+N` refoca o normal e fecha o especial.
+- `SUPER+L`/`SUPER+H` andam de slot em slot e **param nas pontas**. A lógica antiga criava um
+  workspace novo ao passar do último não-vazio — que faz sentido com workspaces dinâmicos e
+  nenhum com os 9 fixos. Antes do conserto, `SUPER+L` a partir do slot 1 criava um slot 10.
+  `SUPER+MINUS` (new) agora vai para o primeiro slot vazio do monitor.
+
+**Validação** (sondando `get_target_workspace` direto, sem depender do foco):
+
+| Estando em | next | previous | slot 1 | slot 9 |
+|---|---|---|---|---|
+| slot 1 (ws 11) | slot 2 | **para** | **não faz nada** | slot 9 |
+| slot 5 (ws 15) | slot 6 | slot 4 | slot 1 | slot 9 |
+| slot 9 (ws 19) | **para** | slot 8 | slot 1 | **não faz nada** |
+
+`grim` na barra confirma as 9 pílulas opacas e clicáveis, com a ativa em destaque.
+
+**Pegadinha ao testar:** `input:follow_mouse = true`. Uma sequência de `hyprctl dispatch` que
+troca de workspace mede errado se o usuário encostar o mouse no outro monitor no meio — o
+monitor ativo muda e o "N-ésimo workspace deste monitor" passa a ser outro. Teste sondando a
+função numa chamada só, não olhando o foco depois de cada dispatch.
