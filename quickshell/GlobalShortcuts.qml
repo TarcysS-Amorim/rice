@@ -21,6 +21,8 @@ Singleton {
     function toggleLauncher(): void {
         if (root.isLocked())
             return;
+        if (!GlobalStates.showLauncher)
+            LauncherService.resetToHome();
         GlobalStates.showLauncher = !GlobalStates.showLauncher;
     }
 

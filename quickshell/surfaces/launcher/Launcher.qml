@@ -8,6 +8,8 @@ Scope {
     id: scope
 
     function toggle() {
+        if (!GlobalStates.showLauncher)
+            LauncherService.resetToHome();
         GlobalStates.showLauncher = !GlobalStates.showLauncher;
     }
 

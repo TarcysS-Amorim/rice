@@ -309,6 +309,18 @@ Singleton {
         }
     }
 
+    // ADAPTADO: o upstream só esvaziava a pilha 2 minutos depois de fechar
+    // (resetTimer), então reabrir no toggle dentro desse intervalo caía na última
+    // página usada — apertar SUPER+W e depois SUPER+space trazia a página de
+    // wallpapers em vez do launcher de aplicativos. Quem abre pelo toggle chama
+    // isto antes, pra sempre começar na home. Os atalhos de página (SUPER+W,
+    // SUPER+V…) continuam empurrando a página deles.
+    function resetToHome() {
+        if (stack.length === 1 && currentItemName === "home")
+            return;
+        reset();
+    }
+
     function reset() {
         let itemsToDestroy = stack.slice();
         const home = homeComponent.createObject(null, {
