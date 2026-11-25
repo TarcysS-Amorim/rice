@@ -163,6 +163,14 @@ local function tint(hex, delta, srcsat)
   return hsl2hex_at_luminance((h + delta) % 1, ns, luminance(r, g, b))
 end
 
+local function darker(a, b)
+  local ar, ag, ab = hex2rgb(a)
+  local br, bg_, bb = hex2rgb(b)
+  if not ar then return b end
+  if not br then return a end
+  return luminance(ar, ag, ab) <= luminance(br, bg_, bb) and a or b
+end
+
 -- O que o tokyonight chama ---------------------------------------------------
 
 -- Os fundos saem do degradê mesmo quando a cor de origem é cinza demais pra
@@ -180,20 +188,28 @@ function M.on_colors(c)
     end
   end
 
-  -- Fundos: g[2] é o mesmo degrau que o kitty usa de background.
-  c.bg = g[2]
-  c.bg_dark = g[1]
-  c.bg_dark1 = g[1]
-  c.bg_float = g[2]
-  c.bg_popup = g[2]
-  c.bg_sidebar = g[2]
-  c.bg_statusline = g[2]
+  -- Fundos. O `background` vem do scripts/dark-bg: é o tom mais escuro do
+  -- wallpaper, o mesmo que o kitty usa. Sem ele (paleta antiga) cai no g[2],
+  -- que era o fundo de antes. O editor tem que casar com o terminal — se o
+  -- fundo do nvim descolar do fundo da janela, aparece uma moldura.
+  local bg = M.palette.background or g[2]
+  -- O degrau mais escuro do degradê pode ter ficado mais claro que o fundo;
+  -- nesse caso o "mais escuro ainda" é o próprio fundo.
+  local bg_dark = darker(g[1], bg)
+
+  c.bg = bg
+  c.bg_dark = bg_dark
+  c.bg_dark1 = bg_dark
+  c.bg_float = bg
+  c.bg_popup = bg
+  c.bg_sidebar = bg
+  c.bg_statusline = bg
   c.bg_highlight = g[3]
   c.bg_visual = g[4]
   c.bg_search = g[5]
   c.fg_gutter = mute(g[4], MUTED_SAT)
   c.border = mute(g[4], MUTED_SAT)
-  c.black = g[1]
+  c.black = bg_dark
   c.terminal_black = g[7]
   c.dark3 = g[5]
   c.dark5 = g[6]

@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+# ============================================================================
+# dark-bg — tira do wallpaper o tom MAIS ESCURO e usa ele de fundo do terminal.
+#
+# Por que não sai do bnchroma: o degradê dele tem um tom só, o da cor de origem
+# (a cor de destaque do wallpaper). O `col.2` que o kitty usava de fundo é essa
+# mesma cor escurecida — bonito, mas não é o tom escuro que está na tela. Numa
+# foto de floresta com um pôr do sol laranja, a origem é o laranja e o fundo
+# saía marrom, enquanto a tela inteira é verde-escura.
+#
+# Aqui o fundo sai da cor escura que realmente ocupa a tela, com a luminosidade
+# presa numa faixa segura pra não apagar nem lavar o texto.
+#
+# Roda depois do bnchroma (ver scripts/select-wallpaper):
+#   - escreve  ~/.cache/bnsplit/dark-bg          (o hex, pra quem quiser)
+#   - escreve  ~/.config/kitty/colors-bg.conf    (sobrepõe o colors.conf)
+#   - carimba  "background" no nvim-palette.json (pro editor casar com o shell)
+#   - manda    SIGUSR1 no kitty
+# ============================================================================
+
+import argparse
+import colorsys
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+HOME = Path.home()
+WALLPAPER = HOME / ".cache" / "bnsplit" / "wallpaper-webp"
+OUT_HEX = HOME / ".cache" / "bnsplit" / "dark-bg"
+OUT_KITTY = HOME / ".config" / "kitty" / "colors-bg.conf"
+NVIM_PALETTE = HOME / ".cache" / "bnsplit" / "nvim-palette.json"
+
+# Quantas cores o wallpaper é reduzido antes de escolher. Poucas demais e tons
+# vizinhos viram um só; muitas e sobra ruído de borda.
+QUANT_COLORS = 24
+
+# Fatia mínima da tela pra uma cor contar como "tom do wallpaper". Sem isso, um
+# punhado de pixels pretos de uma sombra ou de uma tarja decide o matiz do
+# terminal inteiro.
+MIN_SHARE = 0.015
+
+# Faixa de luminosidade (L do HSL) do fundo. O tom mais escuro é respeitado
+# dentro dela: só é puxado pra dentro quando a tela não tem nada escuro de
+# verdade (foto de neve) ou quando é preto puro.
+L_MIN = 0.045
+L_MAX = 0.13
+
+# Teto de saturação. Um tom escuro muito saturado vira fundo colorido demais e
+# briga com o texto.
+S_MAX = 0.60
+
+
+def luminance(r, g, b):
+    """Brilho percebido (WCAG, sem a correção exata de gama — basta pra ordenar)."""
+    return 0.2126 * (r / 255) ** 2.2 + 0.7152 * (g / 255) ** 2.2 + 0.0722 * (b / 255) ** 2.2
+
+
+def darkest_tone(path):
+    """O tom mais escuro que ocupa uma fatia relevante do wallpaper, em (r, g, b)."""
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        im.thumbnail((256, 256))
+        q = im.quantize(colors=QUANT_COLORS, method=Image.Quantize.FASTOCTREE)
+        palette = q.getpalette()
+        counts = q.getcolors()
+
+    total = sum(n for n, _ in counts)
+    tones = []
+    for n, idx in counts:
+        rgb = tuple(palette[idx * 3 : idx * 3 + 3])
+        tones.append((n / total, rgb))
+
+    relevantes = [t for t in tones if t[0] >= MIN_SHARE]
+    # Wallpaper muito variado pode não ter nenhuma cor acima do piso; aí vale a
+    # maior que houver.
+    if not relevantes:
+        relevantes = [max(tones, key=lambda t: t[0])]
+
+    return min(relevantes, key=lambda t: luminance(*t[1]))[1]
+
+
+def ajusta(rgb):
+    """Prende a luminosidade na faixa e corta o excesso de saturação."""
+    r, g, b = (c / 255 for c in rgb)
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    l = min(max(l, L_MIN), L_MAX)
+    s = min(s, S_MAX)
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return "#%02X%02X%02X" % (round(r * 255), round(g * 255), round(b * 255))
+
+
+def escreve_kitty(hexcor):
+    """Sobrepõe o background do colors.conf, que o bnchroma escreve do degradê.
+
+    Arquivo separado em vez de template do bnchroma porque esta cor não vem do
+    degradê dele — e o kitty aplica na ordem, então o último include vence.
+    """
+    OUT_KITTY.parent.mkdir(parents=True, exist_ok=True)
+    OUT_KITTY.write_text(
+        "# Gerado por scripts/dark-bg. Vem DEPOIS do colors.conf no kitty.conf.\n"
+        "# O color0 (o 'preto' do terminal) acompanha, senão descola do fundo.\n"
+        f"background {hexcor}\n"
+        f"color0     {hexcor}\n"
+    )
+
+
+def carimba_nvim(hexcor):
+    """Põe o fundo no JSON que o bnchroma acabou de escrever pro neovim.
+
+    No mesmo arquivo de propósito: o plugin observa UM arquivo e reage à
+    mudança dele. Num arquivo à parte haveria corrida — o neovim releria a
+    paleta nova com o fundo velho.
+    """
+    try:
+        pal = json.loads(NVIM_PALETTE.read_text())
+    except (OSError, ValueError):
+        return
+    pal["background"] = hexcor
+    tmp = NVIM_PALETTE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(pal, indent=2))
+    os.replace(tmp, NVIM_PALETTE)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Fundo do terminal a partir do tom mais escuro do wallpaper")
+    ap.add_argument("--path", default=str(WALLPAPER), help="imagem de origem")
+    ap.add_argument("--print", action="store_true", help="só mostra o hex, não escreve nada")
+    ap.add_argument("--no-reload", action="store_true", help="não manda SIGUSR1 no kitty")
+    args = ap.parse_args()
+
+    try:
+        hexcor = ajusta(darkest_tone(args.path))
+    except (OSError, ValueError) as e:
+        print(f"dark-bg: não deu pra ler {args.path}: {e}", file=sys.stderr)
+        return 1
+
+    if args.print:
+        print(hexcor)
+        return 0
+
+    OUT_HEX.parent.mkdir(parents=True, exist_ok=True)
+    OUT_HEX.write_text(hexcor + "\n")
+    escreve_kitty(hexcor)
+    carimba_nvim(hexcor)
+
+    if not args.no_reload:
+        subprocess.run(["pkill", "-SIGUSR1", "kitty"], check=False)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

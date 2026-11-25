@@ -155,6 +155,7 @@ Isso só aparece no log do `qs` (Fase 3). Se aparecer, a saída é corrigir o QM
 | **D9** | **Clima por coordenadas fixas** num arquivo de config local. Sai o `ip-api.com` por HTTP sem TLS e sai o `launch-geoclue`; `services.geoclue2` **não** entra. | resposta do usuário (P3) |
 | **D10** | **`QT_QPA_PLATFORMTHEME=qt6ct`** com `qt6Packages.qt6ct`. Sai o `kde` e o `kdePackages.plasma-integration`. | resposta do usuário (P4/P6) |
 | **D13** | **Fica o bnchroma; o matugen foi descartado.** A avaliação (doc, `config.toml`, `vars.json` e 5 templates) está arquivada em `arquivo/`. | resposta do usuário ao kit de 2026-11-21: o bnchroma já está empacotado e funcionando desde a Fase 3, é idêntico ao upstream e oferece 8 cores candidatas em vez de 4. Além disso o `pkgs.matugen` do canal é **4.0.0**, sem a flag `--show-source-colors` que as bolinhas de destaque precisam — exigiria override de versão no repo. |
+| **D14** | **Visualizer de cava na ilha de mídia.** O `cava` roda em modo raw/ascii por `Process`, com config próprio gerado pelo Nix (`cavaConfigIlha` no `rice-sistema.nix`, vai pro `/nix/store`) e passado por `-p`. Caminho e número de barras chegam ao QML por `BN_CAVA_CONFIG`/`BN_CAVA_BARS`. O `~/.config/cava` do usuário fica intocado. | pedido do usuário; o config no store deixa barras/framerate numa fonte só, que é de onde a largura da ilha é calculada |
 
 ### Consequências do D7 na estrutura do repo
 
@@ -915,3 +916,43 @@ roxo, `String` verde, `DiagnosticError` continuando vermelho.
 
 **Nota:** o wallpaper de agora tem saturação de 9,7% na cor de origem, então o giro é discreto.
 Com um wallpaper mais colorido a diferença fica óbvia.
+
+### Fundo do terminal no tom mais escuro do wallpaper (2026-11-24) ✅
+
+O fundo do kitty saía de `{{col.2.hex}}`, o degrau 2 do degradê do bnchroma. Só que esse degradê
+tem **um tom só** — o da cor de origem, que é a cor de *destaque* do wallpaper. Numa tela
+verde-escura com um pôr do sol laranja, a origem é o laranja e o fundo saía marrom: um tom que não
+está na tela. O pedido do usuário é que o fundo seja sempre o **tom mais escuro do wallpaper**.
+
+**Peça nova:** `scripts/dark-bg` (python3 + Pillow, que o `wallwatch` já usava).
+
+1. Reduz o wallpaper (`~/.cache/bnsplit/wallpaper-webp`) a 256 px e quantiza em 24 cores.
+2. Descarta quem ocupa menos de **1,5%** da tela — sem esse piso, uma sombra de uns poucos pixels
+   decide o matiz do terminal inteiro.
+3. Pega a de menor luminância percebida.
+4. Prende o `L` do HSL entre **0,045 e 0,13** e corta a saturação em **0,60**.
+
+A faixa de `L` é o que mantém o terminal legível nos dois extremos: wallpaper de neve, onde o tom
+mais escuro é um cinza claro, e wallpaper com tarja preta, onde ele é `#000000` cravado.
+
+**Como entra na cadeia**
+
+| Arquivo | Papel |
+|---|---|
+| `scripts/select-wallpaper` | `apply_colors()` chama o `dark-bg` **depois** do bnchroma |
+| `~/.config/kitty/colors-bg.conf` | o `dark-bg` escreve `background` e `color0` |
+| `kitty/kitty.conf` | `globinclude colors-bg.conf` **depois** do `include colors.conf` — o kitty aplica na ordem, então o último vence. `globinclude` e não `include` pra não reclamar antes da primeira troca de wallpaper |
+| `bnchroma/templates/kitty.conf` | o `col.2` continua lá, agora só como fallback do primeiro arranque |
+| `~/.cache/bnsplit/dark-bg` | o hex sozinho, pra quem mais quiser |
+
+**Decisões**
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D21 | Arquivo de override (`colors-bg.conf`) em vez de um template do bnchroma. | O bnchroma só sabe renderizar o degradê da cor de origem; esta cor não sai dele. Um template não teria de onde tirar o valor. |
+| D22 | O fundo do neovim vem no **mesmo** `nvim-palette.json`, carimbado pelo `dark-bg` depois do bnchroma. | O plugin observa UM arquivo e reage à mudança dele. Num arquivo à parte haveria corrida: o `fs_poll` dispararia na paleta nova e leria o fundo velho. O editor tem que casar com o terminal — fundo diferente vira moldura dentro da janela. |
+| D23 | `bg_dark`/`black` do neovim = o mais escuro entre `g[1]` e o fundo novo. | O degrau 1 do degradê pode acabar mais claro que o fundo; aí o "ainda mais escuro" do tokyonight ficaria mais claro que o normal, invertendo a hierarquia. |
+
+**Testado** no wallpaper de agora (96% preto): o bnchroma deu `#191715` de `col.2` e o `dark-bg` deu
+`#0B0B0B`. O `globinclude` foi conferido no fonte do kitty 0.49.1 (`conf/utils.py:297`): usa a mesma
+base de caminho do `include` e some em silêncio quando não casa nada.

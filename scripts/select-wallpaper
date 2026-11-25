@@ -49,6 +49,11 @@ apply_colors() {
     --min-lightness 0.025 \
     --max-lightness 1.0 \
     --quiet
+
+  # ADAPTADO: o fundo do terminal sai do tom mais escuro do wallpaper, não do
+  # degradê. Depois do bnchroma de propósito — ele sobrepõe o colors.conf e
+  # carimba o fundo no nvim-palette.json que o bnchroma acabou de escrever.
+  "$(dirname -- "${BASH_SOURCE[0]}")/dark-bg"
 }
 
 # ========================
