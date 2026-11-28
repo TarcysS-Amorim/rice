@@ -1,10 +1,11 @@
 # A barra e os menus
 
 Referência técnica da barra contínua e das gavetas que saem dela. Descreve o que o código faz hoje
-(branch `barra-continua`) com detalhe suficiente pra reproduzir o efeito do zero.
+(branch `centro-de-controle`) com detalhe suficiente pra reproduzir o efeito do zero.
 
 Arquivos: `quickshell/surfaces/bar/Bar.qml`, `surfaces/bar/BarPopup.qml`,
-`surfaces/bar/modules/BarModule.qml`, `components/BarCorner.qml`, tokens em `Theme.qml`.
+`surfaces/bar/CornerMenu.qml`, `surfaces/bar/modules/BarModule.qml`,
+`components/BarCorner.qml`, `components/BarTooltip.qml`, tokens em `Theme.qml`.
 
 ---
 
@@ -42,7 +43,9 @@ MouseArea         clique fora fecha o menu; só existe com algo aberto
 background        a faixa + os dois cantos côncavos das pontas da tela
 overlay           escurecimento do desktop (preto a 14%) quando há menu aberto
 contentRow        os três grupos de segmentos
+hotCorner         o quadrado da quina que abre o menu do canto (z: 101)
 BarPopup          a gaveta + as duas emendas
+BarTooltip        a etiqueta de hover
 ```
 
 Input e foco:
@@ -50,6 +53,10 @@ Input e foco:
 - `mask`: sem menu aberto, a região clicável é só a faixa (`height: barHeight`); com menu aberto,
   a região vira o `contentRow` inteiro, pra que o clique fora chegue.
 - `WlrKeyboardFocus.Exclusive` enquanto há menu aberto (e o monitor é o focado), senão `OnDemand`.
+  **Exceção**: o menu do canto abre por hover, e um menu que aparece sozinho não pode tirar o
+  teclado de quem está digitando — ele só entra em `Exclusive` depois que o mouse chega na gaveta.
+  Vale só pra abertura por hover: pelo atalho ou pelo IPC o foco vem na hora, senão o `Esc` não
+  fecharia.
 - `Esc` fecha, tratado no `contentRow` e repetido no painel.
 
 ---
@@ -70,6 +77,15 @@ tempo em `Theme.animations.duration` (todos multiplicados por `animationSpeed`, 
 | `opacities.barSegment` | 0.45 | fundo do segmento, sutil (+5 de luminância sobre a faixa) |
 | `opacities.barHover` | 0.10 | realce de hover, somado por cima do fundo do segmento |
 | `rounding.large` | 24 | `popupRadius`: raio dos cantos de **baixo** da gaveta |
+| `barTrayMenu*`, `barAudioMenu*`, `barScreenMenu*`, `barCornerMenu*` | — | tamanho de cada gaveta do grupo da direita |
+| `barHotCornerSize` | 8 | o quadrado da quina que abre o menu do canto |
+| `delays.hotCornerOpen` / `Close` | 200 / 400 ms | abrir e fechar do canto quente |
+| `delays.tooltip` | 450 ms | atraso da etiqueta de hover |
+
+`delays` é um grupo à parte de propósito: são tempos de **espera de
+interação**, não de animação, e por isso não entram no `animationSpeed` — com o
+fator 0,3 de hoje os 200 ms do canto virariam 60 e o menu abriria com o mouse
+só passando.
 
 Tempos em uso (valor bruto × 0,3):
 
@@ -136,6 +152,34 @@ Três `Row` dentro do `contentRow`, com `spacing: barSegmentGap`:
 Módulo com largura instável no bloco central arrasta o resto do bloco junto. Por isso a ilha de
 cotações tem largura por token (`barStocksEntryWidth`/`barStocksMarqueeWidth`) e não medida do
 conteúdo: largura que mudasse a cada atualização de preço mexeria o relógio.
+
+### O grupo da direita
+
+Cinco módulos, todos com `showSegment: false` (ícones soltos na faixa), nesta ordem:
+
+| Módulo | `name` | Clique | Gaveta |
+|---|---|---|---|
+| `Tray` | `tray` | abre | `SystrayPage` — esquerdo no ícone ativa o app e fecha a gaveta, direito mostra o menu dele |
+| `Audio` | `audio` | abre | `AudioPage` — saídas, aplicações e entradas; clique define o padrão do Pipewire |
+| `PowerProfileToggle` | `powerProfile` | **cicla** | nenhuma; o `expandedContent` existe só pro menu do canto |
+| `Screen` | `screen` | abre | `ScreenPage` — um slider por monitor (DDC/CI) e o modo noturno |
+| `ColorPicker` | `colorPicker` | **chama o hyprpicker** | nenhuma; o `expandedContent` é o histórico, só pro menu do canto |
+
+Dois deles não abrem gaveta e mesmo assim têm `expandedContent`: é o que permite o menu do canto
+montar tudo sem duplicar conteúdo.
+
+O conta-gotas precisa de um cuidado de tempo: a barra escurece o desktop em 14% enquanto há gaveta
+aberta, e a gaveta leva `verySlow` pra recolher. O hyprpicker lê o pixel como ele está, então é
+disparado depois dos dois — o atraso sai dos tokens, via o `delay` que o `ColorPickerService.pick()`
+já tinha.
+
+### A etiqueta de hover
+
+`BarTooltip` é uma etiqueta, não uma gaveta: desenhada na mesma superfície de tela cheia, com o
+material da faixa, só com nada aberto. O módulo diz que está sob o mouse
+(`GlobalStates.hoveredBarModule`, pelo `isHovered` e não pela `MouseArea`, porque vários módulos
+tratam o próprio hover lá dentro) e o `Bar.qml`, que é quem conhece a posição, resolve o resto com a
+mesma `moduleCenterX()` do popup.
 
 ---
 
@@ -210,6 +254,44 @@ Item {
   enquanto ele cresce.
 - O corte sai de graça: a `ClippingRectangle` captura o conteúdo num `ShaderEffectSource` do tamanho
   dela, então o que passa das bordas simplesmente não entra na textura.
+
+### A gaveta do canto
+
+Encostar o mouse na quina superior direita abre uma gaveta com tudo junto. Ela não é um mecanismo
+novo: é o mesmo `BarPopup`, com **o grupo da direita inteiro no papel de segmento**.
+
+Pra isso a `Row` do grupo ganha o contrato que o popup espera:
+
+```qml
+readonly property string name: "cornerMenu"
+readonly property int expandedWidth:  Theme.sizes.barCornerMenuWidth
+readonly property int expandedHeight: Theme.sizes.barCornerMenuHeight
+readonly property real popupRadius: Theme.rounding.large
+readonly property Component expandedContent: cornerMenuComponent
+readonly property bool isExpanded: GlobalStates.expandedBarModule === name
+opacity: isExpanded ? 0 : 1          // o grupo some, como um segmento someria
+```
+
+A boca passa a ser a largura do grupo (`width` da `Row`) — medido: 174 px, que é 5 ícones de 30
+mais 4 vãos de 6 — e o centro sai da mesma `moduleCenterX()`, que por isso trata o caso "o item é o
+próprio grupo" (sem isso a cadeia somaria o `contentRow.x` duas vezes; ver armadilha 4).
+
+O conteúdo (`CornerMenu.qml`) é uma fileira de abas e uma área de página, de duas origens e sem
+cópia: os cinco módulos entram trazendo cada um o `expandedContent` da própria gaveta, e o que saiu
+da faixa (rede, bluetooth, notificações, atualizações) entra com as páginas do `controlcenter/`. A
+gravação é uma aba que só existe gravando e cujo clique encerra a gravação.
+
+Abrir por hover pede três cuidados que o clique não pede:
+
+- **O gatilho é só a quina** (`barHotCornerSize`, 8 px) com `delays.hotCornerOpen` de atraso. Os
+  ícones param a `barPaddingH` da borda, então não há sobreposição, e é a parede da tela que faz o
+  cursor acertar um alvo desse tamanho. Desligado em tela cheia e com a barra escondida — aí quem
+  manda no topo é a `revealArea`. As duas convivem porque nenhum dos `HoverHandler` bloqueia.
+- **Fecha quando o mouse abandona canto + faixa + gaveta**, com `delays.hotCornerClose`. A faixa
+  entra na conta porque o caminho do canto até a gaveta passa por cima dela: sem isso o menu
+  fecharia no meio do trajeto.
+- **O foco de teclado espera o mouse chegar**, e fica travado numa propriedade. Lido direto do
+  hover, o foco voltaria pro app toda vez que o ponteiro subisse de volta pra barra.
 
 ---
 
@@ -302,6 +384,15 @@ Tudo aqui já aconteceu e já foi corrigido. Replicar sem cair de novo:
    animada espreme**. Centrado em x, cheio em y.
 10. **Cuidado com alfas diferentes.** Enquanto a gaveta foi `0.72` contra os `0.88` da faixa, a
     emenda aparecia como diferença de tom sobre qualquer janela clara.
+11. **Menu que abre por hover não pode pegar o teclado ao abrir** — tira o foco de quem está
+    digitando sem que ninguém tenha pedido nada. Mas a regra vale só pra abertura por hover: aberto
+    pelo atalho, sem foco o `Esc` não fecha.
+12. **Tempo de espera de interação não é duração de animação.** Se entrar em
+    `animations.duration`, o `animationSpeed` multiplica junto e o atraso do canto quente vira um
+    gatilho de passagem. Por isso o grupo `delays` é separado.
+13. **Lista de nomes copiada em vários arquivos vira módulo que não abre.** A dos módulos abríveis
+    estava em três lugares (duas funções do `GlobalIpc`, uma do `GlobalShortcuts`); o módulo novo
+    funcionava na barra e era rejeitado pelo IPC. Hoje é `GlobalStates.barModules`, fonte única.
 
 ---
 
