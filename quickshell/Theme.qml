@@ -158,7 +158,8 @@ Singleton {
     // caminho entre a gaveta e um submenu).
     readonly property var delays: ({
             hotCornerOpen: 200,
-            hotCornerClose: 400
+            hotCornerClose: 400,
+            tooltip: 450
         })
 
     // Opacidades da barra. Ficam aqui porque quem decide se a transparência

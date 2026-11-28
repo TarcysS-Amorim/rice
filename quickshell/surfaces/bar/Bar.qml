@@ -47,13 +47,56 @@ Scope {
 
         readonly property HyprlandMonitor monitor: HyprlandService.getMonitorOfScreen(screen)
         readonly property string maskTarget: GlobalStates.expandedBarModule
-        readonly property Item activeModule: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "tray" ? trayModule : maskTarget === "audio" ? audioModule : maskTarget === "screen" ? screenModule : maskTarget === "battery" ? batteryModule : null
 
-        // Centro do módulo aberto, em coordenadas do contentRow. A cadeia é
+        function moduleByName(name: string): Item {
+            switch (name) {
+            case "workspaces":
+                return workspacesModule;
+            case "resources":
+                return resourcesModule;
+            case "stocks":
+                return stocksModule;
+            case "mprisPlayers":
+                return mprisPlayersModule;
+            case "dateTime":
+                return dateTimeModule;
+            case "weather":
+                return weatherModule;
+            case "tray":
+                return trayModule;
+            case "audio":
+                return audioModule;
+            case "powerProfile":
+                return powerProfileModule;
+            case "screen":
+                return screenModule;
+            case "colorPicker":
+                return colorPickerModule;
+            case "battery":
+                return batteryModule;
+            default:
+                return null;
+            }
+        }
+
+        readonly property Item activeModule: moduleByName(maskTarget)
+        // Só com nada aberto: etiqueta sobre gaveta não faz sentido.
+        readonly property Item tooltipModule: activeModule === null ? moduleByName(GlobalStates.hoveredBarModule) : null
+
+        // Centro de um módulo em coordenadas do contentRow. A cadeia é
         // explícita (grupo + módulo) de propósito: mapToItem não é property e
         // não reavaliaria o binding quando um vizinho muda de largura e empurra
         // o módulo — o que acontece toda vez que a mídia vira visualizer.
-        readonly property real activeModuleCenterX: activeModule ? contentRow.x + activeModule.parent.x + activeModule.x + (activeModule.width / 2) : 0
+        function moduleCenterX(item: Item): real {
+            if (!item)
+                return 0;
+            // O item pode ser um módulo (dentro de um grupo) ou o próprio
+            // grupo (o menu do canto usa o grupo da direita como segmento).
+            const inGroup = item.parent !== contentRow;
+            return contentRow.x + (inGroup ? item.parent.x : 0) + item.x + (item.width / 2);
+        }
+
+        readonly property real activeModuleCenterX: moduleCenterX(activeModule)
 
         // CORRIGIDO: o monitor ainda é null nos primeiros frames (o Quickshell
         // só casa tela com monitor do Hyprland depois), e o upstream acessa
@@ -274,6 +317,11 @@ Scope {
             activeModule: rootSurface.activeModule
             anchorCenterX: rootSurface.activeModuleCenterX
             joinColor: background.color
+        }
+
+        BarTooltip {
+            text: rootSurface.tooltipModule?.tooltip ?? ""
+            centerX: rootSurface.moduleCenterX(rootSurface.tooltipModule)
         }
     }
 }

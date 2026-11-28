@@ -16,7 +16,23 @@ BarModule {
     baseWidth: Theme.sizes.barModuleBaseHeight
     enableClickToExpand: false
 
-    readonly property var profiles: [PowerProfile.PowerSaver, PowerProfile.Balanced, PowerProfile.Performance]
+    // Na ordem em que o clique esquerdo anda: Desempenho -> Equilíbrio ->
+    // Economia -> Desempenho. O direito faz o contrário e o do meio volta pro
+    // Equilíbrio, como já era.
+    readonly property var profiles: [PowerProfile.Performance, PowerProfile.Balanced, PowerProfile.PowerSaver]
+
+    readonly property string profileName: {
+        switch (PowerProfiles.profile) {
+        case PowerProfile.PowerSaver:
+            return "Economia";
+        case PowerProfile.Performance:
+            return "Desempenho";
+        default:
+            return "Equilíbrio";
+        }
+    }
+
+    tooltip: profileName
 
     readonly property color accent: {
         switch (PowerProfiles.profile) {
