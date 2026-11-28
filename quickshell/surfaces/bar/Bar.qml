@@ -247,14 +247,19 @@ Scope {
                     compactBar: rootSurface.compactBar
                 }
 
+                PowerProfileToggle {
+                    id: powerProfileModule
+                    showSegment: false
+                    compactBar: rootSurface.compactBar
+                }
+
                 Screen {
                     id: screenModule
                     compactBar: rootSurface.compactBar
                 }
 
-                PowerProfileToggle {
-                    id: powerProfileModule
-                    showSegment: false
+                ColorPicker {
+                    id: colorPickerModule
                     compactBar: rootSurface.compactBar
                 }
 
