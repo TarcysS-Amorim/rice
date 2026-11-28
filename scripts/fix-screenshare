@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Recupera o compartilhamento de tela quando o xdg-desktop-portal-hyprland
+# trava após "DMA-BUF fixation failed -> falling back to SHM".
+#
+# Bug conhecido do xdph em GPU AMD. Corrigido nos commits 688feb3 e 59d429b,
+# que ainda não chegaram na 1.3.12 do canal do nixpkgs.
+# https://github.com/hyprwm/xdg-desktop-portal-hyprland/issues/434
+set -euo pipefail
+
+echo ":: reiniciando xdg-desktop-portal-hyprland"
+systemctl --user restart xdg-desktop-portal-hyprland.service
+sleep 2
+
+echo ":: reiniciando xdg-desktop-portal"
+systemctl --user restart xdg-desktop-portal.service
+sleep 3
+
+if busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop \
+     org.freedesktop.DBus.Properties Get ss \
+     org.freedesktop.portal.ScreenCast AvailableSourceTypes >/dev/null 2>&1; then
+    echo ":: ok, portal ScreenCast respondendo"
+else
+    echo ":: ERRO: portal nao respondeu" >&2
+    exit 1
+fi
+
+echo ":: feche a aba do Teams e abra de novo antes de compartilhar"

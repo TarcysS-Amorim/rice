@@ -11,7 +11,7 @@ Item {
     property color primaryColor: Theme.colors.primary
     property color secondaryColor: Theme.colors.borderMid
     property real gapAngle: 360 / 18
-    property int animationDuration: 1000
+    property int animationDuration: Theme.animations.duration.veryLong
     property var easingType: Easing.OutExpo
     property bool enableAnimation: true
 

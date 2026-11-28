@@ -329,23 +329,33 @@ Singleton {
     }
 
     // Bar ListModel
-    // Sorted: inactive (priority asc) then active (priority asc).
-    // Uses ListModel.move() so the ListView can animate transitions.
+    // ADAPTADO: a barra mostra só o que está acontecendo de fato. Os ícones
+    // puramente informativos (gravação, inibidor, timer, updates, perfil de
+    // energia) somem quando inativos em vez de ficarem esmaecidos; os módulos
+    // permanentes (rede, áudio, brilho...) têm activeFor() === true e seguem
+    // sempre visíveis. As páginas de quem sumiu continuam acessíveis pelas
+    // abas do painel expandido.
+    // Ordenado por prioridade asc. Usa insert/remove/move pro ListView animar.
     ListModel {
         id: barModel
     }
 
     readonly property alias model: barModel
 
+    property bool _syncing: false
+
     function _buildBarModel() {
-        const sorted = _sortedDefs();
         barModel.clear();
-        for (const def of sorted)
+        for (const def of _visibleDefs())
             barModel.append({
                 moduleId: def.id
             });
         refreshExpandedList();
         _updateCurrentBarIndex();
+    }
+
+    function _visibleDefs() {
+        return _sortedDefs().filter(d => root.activeFor(d.id));
     }
 
     function _sortedDefs() {
@@ -366,14 +376,33 @@ Singleton {
     }
 
     function _syncBarModel() {
-        const sorted = _sortedDefs();
-        for (let i = 0; i < sorted.length; i++) {
-            const id = sorted[i].id;
-            const curPos = _barModelIndexOf(id);
-            if (curPos !== -1 && curPos !== i) {
-                barModel.move(curPos, i, 1);
-            }
+        // Remover um item destrói o delegate, o que reavalia o binding de
+        // `active` dele e chama isto de volta no meio do remove(). Guarda
+        // contra reentrância — o estado em si não muda nessa volta.
+        if (_syncing)
+            return;
+        _syncing = true;
+
+        const target = _visibleDefs();
+
+        for (let i = barModel.count - 1; i >= 0; i--) {
+            const id = barModel.get(i).moduleId;
+            if (!target.some(d => d.id === id))
+                barModel.remove(i);
         }
+
+        for (let i = 0; i < target.length; i++) {
+            const id = target[i].id;
+            const curPos = _barModelIndexOf(id);
+            if (curPos === -1)
+                barModel.insert(i, {
+                    moduleId: id
+                });
+            else if (curPos !== i)
+                barModel.move(curPos, i, 1);
+        }
+
+        _syncing = false;
         _updateCurrentBarIndex();
     }
 
@@ -381,7 +410,7 @@ Singleton {
     // module selected. Called when the control center expands, not live.
     function refreshExpandedList() {
         const selectedId = expandableModules[currentExpandableIndex]?.id ?? "";
-        expandableModules = _expandedFromBar();
+        expandableModules = _expandedDefs();
         if (selectedId !== "") {
             const newIndex = expandableModules.findIndex(m => m.id === selectedId);
             if (newIndex !== -1 && newIndex !== currentExpandableIndex)
@@ -389,16 +418,12 @@ Singleton {
         }
     }
 
-    // Tabbable (hasPage && !isAlias) definitions in the current bar order.
-    function _expandedFromBar() {
-        const out = [];
-        for (let i = 0; i < barModel.count; i++) {
-            const id = barModel.get(i).moduleId;
-            const def = moduleDefs.find(m => m.id === id);
-            if (def && def.hasPage && !def.isAlias)
-                out.push(def);
-        }
-        return out;
+    // Tabbable (hasPage && !isAlias) definitions, na mesma ordem da barra.
+    // ADAPTADO: parte da lista completa, não do barModel, senão as páginas dos
+    // ícones escondidos (updates, timer, inibidor) sumiriam junto com eles e
+    // não haveria como chegar nelas.
+    function _expandedDefs() {
+        return _sortedDefs().filter(d => d.hasPage && !d.isAlias);
     }
 
     Connections {

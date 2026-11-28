@@ -5,9 +5,9 @@ import qs
 ListView {
     id: root
 
-    property int animateInDuration: 250
-    property int animateOutDuration: 250
-    property int displacedDuration: 250
+    property int animateInDuration: Theme.animations.duration.standard
+    property int animateOutDuration: Theme.animations.duration.standard
+    property int displacedDuration: Theme.animations.duration.standard
     property int scrollBarWidth: 8
     property bool animationsEnabled: true
     property bool highlightMoveEnabled: true

@@ -14,7 +14,17 @@ BarModule {
     enableClickToExpand: false
     expandedWidth: 520
     expandedHeight: 634
-    baseWidth: ControlCenterService.model.count * (Theme.sizes.barModuleBaseHeight + 4.8)
+    // ADAPTADO: o espaçamento entre os ícones vinha de uma constante solta
+    // (+4.8 por ícone, dava ~9.5px de respiro). Agora o respiro é explícito e
+    // a largura do módulo sai dele — o `spacing` do ListView, que reparte a
+    // sobra entre os itens, chega de volta exatamente em iconSpacing.
+    // chipSize é o círculo de hover/seleção, glyphSize é o desenho dentro dele.
+    readonly property real chipSize: 28
+    readonly property real glyphSize: 20
+    readonly property real iconSpacing: 4
+    readonly property real barListMargin: 2
+
+    baseWidth: (ControlCenterService.model.count * chipSize) + (Math.max(ControlCenterService.model.count - 1, 0) * iconSpacing) + (barListMargin * 2)
     onIsExpandedChanged: {
         if (isExpanded) {
             ControlCenterService._syncBarModel();
@@ -27,9 +37,9 @@ BarModule {
         ListView {
             id: barListView
             anchors.fill: parent
-            anchors.margins: 2
+            anchors.margins: root.barListMargin
             orientation: ListView.Horizontal
-            spacing: (width - (count * height)) / (count - 1)
+            spacing: count > 1 ? (width - (count * root.chipSize)) / (count - 1) : 0
             model: ControlCenterService.model
             interactive: false
             highlightMoveDuration: 0
@@ -49,8 +59,8 @@ BarModule {
             }
 
             highlight: StyledRectangle {
-                width: barListView.height
-                height: barListView.height
+                width: root.chipSize
+                height: root.chipSize
                 baseRadius: height / 2
                 color: ColorUtils.transparentize(Theme.colors.color8, 0.60)
             }
@@ -80,7 +90,7 @@ BarModule {
                 readonly property bool active: ControlCenterService.activeFor(moduleId)
                 onActiveChanged: ControlCenterService.onActiveChanged(moduleId)
 
-                width: barListView.height
+                width: root.chipSize
                 height: barListView.height
                 opacity: active || isCurrentItem ? 1.0 : 0.35
 
@@ -93,8 +103,8 @@ BarModule {
 
                 StyledRectangle {
                     id: hoverRect
-                    width: parent.height
-                    height: parent.height
+                    width: root.chipSize
+                    height: root.chipSize
                     anchors.centerIn: parent
                     baseRadius: height / 2
                     color: "transparent"
@@ -118,6 +128,7 @@ BarModule {
 
                 MaterialSymbol {
                     anchors.centerIn: parent
+                    iconSize: root.glyphSize
                     color: barIconDelegate.isCurrentItem && !barIconDelegate.active ? Theme.colors.color12 : ControlCenterService.activeColorFor(barIconDelegate.moduleId)
                     iconName: ControlCenterService.statusIconFor(barIconDelegate.moduleId)
                     filled: ControlCenterService.filledStateFor(barIconDelegate.moduleId)

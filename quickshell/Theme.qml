@@ -128,7 +128,7 @@ Singleton {
     // do upstream. Mexa só aqui: a tabela inteira abaixo é derivada dele, e as
     // relações entre os tempos (o closeHold do launcher, por exemplo, depende do
     // `faster`) continuam valendo em qualquer fator.
-    readonly property real animationSpeed: 0.6
+    readonly property real animationSpeed: 0.3
 
     readonly property var animations: ({
             duration: ({

@@ -956,3 +956,110 @@ mais escuro é um cinza claro, e wallpaper com tarja preta, onde ele é `#000000
 **Testado** no wallpaper de agora (96% preto): o bnchroma deu `#191715` de `col.2` e o `dark-bg` deu
 `#0B0B0B`. O `globinclude` foi conferido no fonte do kitty 0.49.1 (`conf/utils.py:297`): usa a mesma
 base de caminho do `include` e some em silêncio quando não casa nada.
+
+### Ilha de cotações da bolsa (2026-11-25) ✅
+
+Ilha nova na barra, entre o **Resources** e o **visualizador de mídia** — o vão vazio do meio, a
+pedido do usuário. A largura não é fixa: sai da geometria dos vizinhos
+(`workspaces.baseWidth + gap + resources.baseWidth + gap` até `W/2 − dateTime.baseWidth/2 −
+mpris.baseWidth − 2·gap`), então ela se reajusta sozinha quando o cava liga ou desliga (o módulo de
+mídia vai de 64 pra 101 px) ou quando muda o número de workspaces. Tudo nessa conta usa `baseWidth`,
+nunca `implicitWidth`, pra ilha não ser arrastada quando um vizinho **expande**.
+
+**Peças**
+
+| Arquivo | Papel |
+|---|---|
+| `scripts/stocks_fetcher.py` | Busca, só stdlib. Modos `--quote` / `--history` / `--validate`, JSON no stdout |
+| `services/StocksService.qml` | Timers, cache do histórico, persistência, formatação pt-BR |
+| `surfaces/bar/modules/Stocks.qml` | A ilha (`BarModule`): lado a lado ou rotação |
+| `surfaces/bar/modules/stocks/StocksPopup.qml` | O popup: abas Tickers e Ajustes |
+| `surfaces/bar/modules/stocks/StocksSparkline.qml` | Mini gráfico (`Shape`, receita do `MultiChart`) |
+| `lib/ColorUtils.js` | `harmonize()` — nova |
+| `Paths.qml`, `shell.qml`, `Bar.qml`, `GlobalIpc.qml`, `GlobalShortcuts.qml` | fiação, tudo aditivo |
+
+Persistência em `~/.local/state/quickshell/stocks.json`, fora do diretório da config.
+**Nenhuma mudança no Nix:** o `python3` do `rice-sistema.nix` já basta (stdlib só).
+
+**O que os testes com curl e na tela mostraram**
+
+| # | Achado | Consequência |
+|---|---|---|
+| — | Yahoo responde **429 sem `User-Agent`** — e **também com a string de Chrome completa**. UA curto passa. | `USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64)"`, com comentário pra ninguém "melhorar" |
+| — | `meta.regularMarketDayHigh/Low`, `regularMarketVolume` e até `fiftyTwoWeekLow` vieram **0.0** na PETR4.SA | máx/mín do dia, volume e 52 semanas são **calculados das séries**, não lidos do meta |
+| — | Em range agregado (`2y`/`1wk`) o **último candle** vem com `open/high/low/volume = 0.0` e só o `close` válido | `_clean()` descarta preço `<= 0`; sem isso a mínima de 2A e 10A saía **0,00** |
+| — | brapi.dev grátis: sem token, `ratelimit-limit: 20` por janela (~1 min), concorrência 1, histórico incluído, **só B3** | fallback sequencial e restrito a `.SA` |
+| D24 | `changePct` saiu dos toggles | A % é parte fixa do formato compacto da ilha; o toggle não tinha efeito nenhum |
+| D25 | Rótulo de pregão (`sessionLabel`) separado do `anyMarketOpen` | Cripto não tem sessão. Juntos, o cabeçalho dizia "Mercado aberto" de madrugada com a B3 fechada. O `anyMarketOpen` segue valendo pro **intervalo** (cripto se mexe de madrugada) |
+
+**Quatro bugs achados na tela, não no código**
+
+1. **Variação com 4 casas** (`−R$ 0,7500`): as casas saíam do próprio delta, e 0,75 < 1 caía na regra
+   de cripto barata. Agora vêm do **preço** do papel (`priceDecimals()`).
+2. **`stale` nunca disparava.** `Date.now()` dentro de um binding não reavalia — passagem de tempo
+   não notifica propriedade nenhuma. Medido: buscador quebrado de propósito e a ilha seguia acesa
+   depois de 2,5 min. Resolvido com um tick de 15 s (`_now`) como dependência reativa.
+3. **Edição externa do `stocks.json` entrava só às vezes.** O `reload()` do `FileView` é assíncrono,
+   então ler `text()` logo depois dele pegava o conteúdo antigo — corrida. Virou binding (`_rawState`),
+   que é como o `GlobalSettings` já fazia.
+4. **Largura travava se o vão mudasse no meio da animação** de abrir/fechar (o `to:` das sequências é
+   lido uma vez só): ficava `base=907` com `implicit=904`, e não se corrigia mais. Mesmo par de
+   handlers que o `MprisPlayers` usa. Reproduzido antes e depois pra confirmar que era isso.
+
+Também: a sparkline sumia com 4 tickers — o `RowLayout` a espremia a zero. `Layout.minimumWidth`
+resolve, e quem cede é o texto das estatísticas, que tem elide.
+
+**Testado**: PETR4/VALE3/^BVSP/BTC-USD/AAPL/VOO/IVVB11, os 10 períodos, ticker inexistente (404 com
+mensagem), fallback do brapi (com o Yahoo quebrado de propósito), arquivo de estado ausente,
+corrompido e editado ao vivo, ticker sem cotação (esmaecido com travessões) e dado velho (último
+valor **mantido** e esmaecido). CPU: A/B com e sem a ilha deu **a mesma leitura** — ela não custa
+nada mensurável; os ~14,5% em repouso são do visualizador do cava, pré-existentes.
+
+### Ilha de bolsa: carrossel (2026-11-25) ✅
+
+O modo lado a lado repartia o vão em **partes iguais**, então com 4 tickers cada célula ficava com
+~227 px: o texto era elidido e a sparkline chegava a ser espremida até sumir (`Layout.minimumWidth`
+resolveu esse caso, mas o aperto continuava). O usuário pediu fita rolando da direita pra esquerda,
+devagar.
+
+**Modo `marquee`, agora o padrão.** Cada ação ocupa a **largura natural** do conteúdo
+(`StockCell.implicitWidth` vem do `cellContent`), então nada é cortado. O laço são N cópias da
+sequência lado a lado com um `offset` que anda módulo o comprimento de uma cópia; quando dá a volta,
+as cópias trocam de papel e a emenda não aparece. Uma `Row` invisível (`sequenceMetrics`) mede a
+volta — medir na primeira cópia visível daria dependência circular com o `x` dela.
+
+Para e volta pro começo com o mouse em cima, com a ilha aberta, em tela cheia (`compactBar`) e no
+modo economia. A roda do mouse empurra a fita na mão.
+
+**O custo foi o ponto difícil.** Primeira versão com `FrameAnimation` (anda a cada frame):
+
+| | CPU do `qs` |
+|---|---|
+| fita parada | 14,5% |
+| `FrameAnimation` (100 fps) | **23,5%** |
+| timer 30 fps | 17,7% |
+| timer 20 fps | 16,5% |
+| timer 15 fps | 16,1% |
+
+A causa é a soma de duas coisas desta máquina: a tela é **100 Hz** e o `PanelWindow` da barra é
+ancorado nos **quatro lados** (superfície de 3440x1440), então cada repintura compõe a tela inteira.
+A 22 px/s, 100 fps avança 0,22 px por frame — gasto puro. Abaixo de 20 fps o ganho some e o passo
+começa a aparecer, então o `interval` mira um **passo de ~1 px** e fica preso entre 30 e 15 fps:
+`Math.max(33, Math.min(66, 1100 / marqueeSpeed))`. O passo sai do tempo decorrido de verdade (com
+teto de 0,25 s pra não dar salto ao voltar de uma pausa), não do `interval`.
+
+**Resultado: +2,2% de CPU** (14,5% → ~16,7%) com a fita rolando — contra +9% da primeira versão.
+Ainda é o preço de ter algo animado na barra o tempo todo; por isso a fita para em tela cheia e no
+modo economia, que são os momentos em que o `CLAUDE.md` exige o PC livre.
+
+Velocidade configurável no popup: Lenta (12) / Devagar (22, padrão) / Média (35) / Rápida (55) px/s.
+
+**Verificação**: emenda conferida com 16 amostras cobrindo mais de uma volta (velocidade em 55 pra
+encurtar o ciclo) — a densidade de conteúdo nos três terços da ilha ficou entre 730 e 1175, sem
+nenhum quadro com buraco.
+
+**Não verificado**: a pausa no hover. `hyprctl dispatch movecursor` **teleporta o cursor sem gerar
+evento de ponteiro** pra superfície — confirmado por teste diferencial: nem o realce dos ícones do
+Centro de Controle (código conhecido e funcionante) reagiu ao teleporte. Não há `ydotool`/`wlrctl`
+nesta máquina pra injetar movimento real. A pausa usa o mesmo `isHovered` do `BarModule` que o modo
+rotação já usava; falta o usuário confirmar passando o mouse.

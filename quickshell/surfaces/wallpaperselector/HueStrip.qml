@@ -12,6 +12,8 @@ Row {
 
     property int selectedValue: -1
     property real uiScale: 1.0
+    // ADAPTADO: era 100ms fixo; agora o WallpaperSelector alimenta a partir do Theme.
+    property int animDuration: 100
     property color bgColor: Qt.rgba(0.1, 0.1, 0.1, 1)
 
     signal valueSelected(int value)
@@ -35,7 +37,7 @@ Row {
             height: 24 * strip.uiScale
             z: selected ? 10 : (hover.hovered ? 5 : 1)
             scale: selected ? 1.15 : 1.0
-            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: strip.animDuration; easing.type: Easing.OutBack } }
 
             Shape {
                 anchors.fill: parent

@@ -59,6 +59,41 @@ let
     cp ${../assets/fonts}/OpenRunde/*.otf      $out/share/fonts/opentype/
   '';
 
+  # --------------------------------------------------------------------------
+  # Cava — alimenta o visualizer da ilha de mídia (services/CavaService.qml).
+  # O config é gerado aqui e vai pro /nix/store; o Quickshell só lê, via
+  # `cava -p`. O ~/.config/cava do usuário fica intocado de propósito.
+  #
+  # O número de barras é a única coisa que precisa bater dos dois lados, então
+  # sai daqui e chega no QML pela BN_CAVA_BARS — a largura da ilha é calculada
+  # em cima dele. O framerate é o do visualizer, não o da bar.
+  # --------------------------------------------------------------------------
+  cavaBarras = 14;
+  cavaFramerate = 45;
+
+  cavaConfigIlha = pkgs.writeText "cava-ilha.conf" ''
+    [general]
+    framerate = ${toString cavaFramerate}
+    bars = ${toString cavaBarras}
+    autosens = 1
+
+    [input]
+    method = pipewire
+    source = auto
+
+    [output]
+    method = raw
+    raw_target = /dev/stdout
+    data_format = ascii
+    ascii_max_range = 1000
+    bar_delimiter = 59
+    channels = mono
+    mono_option = average
+
+    [smoothing]
+    noise_reduction = 77
+  '';
+
   bnchroma = pkgs.callPackage ./pkgs/bnchroma.nix { };
   bnclip = pkgs.callPackage ./pkgs/bnclip.nix { };
 in
@@ -93,6 +128,10 @@ in
     # Onde ficam os scripts auxiliares ($BN_SCRIPTS no upstream). O env.lua do
     # Hyprland repete isso na Fase 2, pra valer também em quem o Hyprland sobe.
     BN_SCRIPTS = "${repo}/scripts";
+
+    # Config e número de barras do cava da ilha de mídia (ver o let acima).
+    BN_CAVA_CONFIG = "${cavaConfigIlha}";
+    BN_CAVA_BARS = toString cavaBarras;
 
     # Decisão D10: qt6ct no lugar do "kde" do upstream, que arrastaria o
     # kdePackages.plasma-integration junto.
@@ -158,6 +197,9 @@ in
     iputils               # ping do módulo de rede
     util-linux
     zoxide
+
+    # --- áudio ---
+    cava                  # visualizer da ilha de mídia (services/CavaService.qml)
 
     # --- hardware ---
     brightnessctl

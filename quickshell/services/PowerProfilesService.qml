@@ -15,7 +15,12 @@ Singleton {
     property var currentPowerProfile: PowerProfiles.profile
     property string currentPowerProfileString: PowerProfile.toString(currentPowerProfile)
 
-    readonly property UPowerDevice batteryDevice: UPower.devices.values.length > 0 ? UPower.devices.values[0] : null
+    // ADAPTADO: values[0] pegava o primeiro dispositivo UPower qualquer, que
+    // num desktop é o mouse (MX Master, sempre "Discharging") — ele forçava
+    // power-saver e sobrescrevia a escolha manual. Só bateria de notebook
+    // gerencia perfil, igual o módulo Battery já faz.
+    readonly property UPowerDevice batteryDevice: UPower.devices.values.find(d => d.isLaptopBattery) ?? null
+    readonly property bool hasBattery: batteryDevice !== null
     readonly property int batteryDeviceState: batteryDevice?.state ?? 0
     readonly property real batteryDevicePercentage: batteryDevice?.percentage ?? 0
 
@@ -40,7 +45,7 @@ Singleton {
     }
 
     onBatteryDevicePercentageChanged: {
-        if (!enableSwitching)
+        if (!enableSwitching || !hasBattery)
             return;
         if (batteryDevicePercentage <= lowBatteryThreshold && batteryDeviceState === UPowerDeviceState.Discharging) {
             setPowerProfile(PowerProfile.PowerSaver);
@@ -59,7 +64,7 @@ Singleton {
     }
 
     onBatteryDeviceStateChanged: {
-        if (!enableSwitching)
+        if (!enableSwitching || !hasBattery)
             return;
         switch (batteryDeviceState) {
         case UPowerDeviceState.Discharging:

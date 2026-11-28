@@ -25,6 +25,10 @@ Item {
     // nome do arquivo ficariam ilegíveis sem escalar junto.
     property real fontScale: 1.0
     property int animDuration: 350
+    // ADAPTADO: as animações secundárias do card (sombra, fade da imagem, selo)
+    // eram 200ms fixos e não acompanhavam o animDuration vindo do Theme, então
+    // ficavam destoando quando as animações globais ficaram mais rápidas.
+    readonly property int subDuration: Math.round(card.animDuration * 0.6)
     // Modo leve (powersaver): sem máscara em camada. O card vira um retângulo
     // reto — cada card visível custaria uma layer com MultiEffect, e são uns 12.
     property bool lightMode: false
@@ -109,8 +113,8 @@ Item {
         x: card.isCurrent ? 4 : 2
         y: card.isCurrent ? 10 : 5
         opacity: card.isCurrent ? 0.5 : 0.3
-        Behavior on x { NumberAnimation { duration: 200 } }
-        Behavior on y { NumberAnimation { duration: 200 } }
+        Behavior on x { NumberAnimation { duration: card.subDuration } }
+        Behavior on y { NumberAnimation { duration: card.subDuration } }
     }
 
     // Imagem + escurecimento, recortados no formato do card.
@@ -138,13 +142,13 @@ Item {
             sourceSize.width: 640
             sourceSize.height: 360
             opacity: status === Image.Ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: card.subDuration; easing.type: Easing.OutCubic } }
         }
 
         Rectangle {
             anchors.fill: parent
             color: Qt.rgba(0, 0, 0, card.isCurrent ? 0 : (card.isHovered ? 0.15 : 0.4))
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color { ColorAnimation { duration: card.subDuration } }
         }
     }
 
@@ -185,7 +189,7 @@ Item {
     Rectangle {
         visible: opacity > 0
         opacity: card.isCurrent && card.width > card.expandedWidth * 0.9 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: card.subDuration } }
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.horizontalCenterOffset: -card.skew * 0.4
         anchors.bottom: parent.bottom

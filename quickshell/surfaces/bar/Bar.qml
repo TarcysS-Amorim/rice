@@ -47,7 +47,7 @@ Scope {
 
         readonly property HyprlandMonitor monitor: HyprlandService.getMonitorOfScreen(screen)
         readonly property string maskTarget: GlobalStates.expandedBarModule
-        readonly property Item maskItem: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "background" ? background : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "controlCenter" ? controlCenterModule : maskTarget === "battery" ? batteryModule : null
+        readonly property Item maskItem: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "background" ? background : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "controlCenter" ? controlCenterModule : maskTarget === "battery" ? batteryModule : null
         // CORRIGIDO: o monitor ainda é null nos primeiros frames (o Quickshell
         // só casa tela com monitor do Hyprland depois), e o upstream acessa
         // .activeWorkspace direto. Num monitor só isso passa despercebido;
@@ -146,7 +146,7 @@ Scope {
 
             Behavior on color {
                 ColorAnimation {
-                    duration: 200
+                    duration: Theme.animations.duration.normal
                     easing.type: Easing.Linear
                 }
             }
@@ -187,6 +187,31 @@ Scope {
                 compactBar: rootSurface.compactBar
             }
 
+            // ADAPTADO: não existe no upstream. Ilha de cotações, ocupando o vão
+            // entre o Resources e o visualizador de mídia.
+            //
+            // A largura sai da geometria dos vizinhos em vez de ser fixa, então
+            // ela se reajusta sozinha se mudar o número de workspaces ou se o
+            // cava for desligado (o que encolhe o módulo de mídia).
+            //
+            // De propósito tudo aqui usa `baseWidth`, nunca `implicitWidth`: o
+            // implicitWidth de um vizinho dispara quando ELE expande, e a ilha
+            // seria arrastada junto no meio da animação.
+            Stocks {
+                id: stocksModule
+
+                readonly property real gapLeft: workspacesModule.baseWidth + contentRow.gap + resourcesModule.baseWidth + contentRow.gap
+                readonly property real gapRight: (parent.width / 2) - (dateTimeModule.baseWidth / 2) - mprisPlayersModule.baseWidth - (contentRow.gap * 2)
+
+                baseWidth: Math.max(0, gapRight - gapLeft)
+                // Num monitor estreito o vão não dá pra nada legível; some em
+                // vez de virar uma tira espremida.
+                visible: baseWidth >= 120
+                // Centra o popup expandido sobre a ilha, igual aos outros.
+                x: gapLeft + (baseWidth / 2) - (implicitWidth / 2)
+                compactBar: rootSurface.compactBar
+            }
+
             MprisPlayers {
                 id: mprisPlayersModule
                 x: parent.width / 2 - dateTimeModule.baseWidth / 2 - baseWidth / 2 - implicitWidth / 2 - contentRow.gap
@@ -209,8 +234,24 @@ Scope {
                 id: controlCenterModule
                 // ADAPTADO: sem bateria (desktop) o módulo não existe, então o
                 // espaço dele e o respiro também não entram na conta.
-                x: parent.width - (batteryModule.visible ? batteryModule.baseWidth + contentRow.gap : 0) - (baseWidth / 2) - (implicitWidth / 2)
-                baseWidth: (workspacesModule.baseWidth + resourcesModule.baseWidth) - (Theme.sizes.barModuleBaseHeight)
+                readonly property real rightAnchor: parent.width - (batteryModule.visible ? batteryModule.baseWidth + contentRow.gap : 0) - powerProfileModule.baseWidth - contentRow.gap
+                // ADAPTADO: o x centra o painel expandido (520px) no pill, mas
+                // aqui o pill fica colado na direita (sem bateria à direita
+                // dele), então a metade direita do painel saía da tela. O
+                // Math.min prende a borda direita no mesmo recuo que os outros
+                // módulos expandidos usam; enquanto cabe, segue centrado.
+                x: Math.min(rightAnchor - (baseWidth / 2) - (implicitWidth / 2), parent.width - implicitWidth - contentRow.margin)
+                // ADAPTADO: o upstream amarrava a largura à do lado esquerdo
+                // (workspaces + resources), então o pill ficava fixo e o
+                // ListView só espalhava os ícones pra preencher. Com os
+                // inativos escondidos isso virou um vão enorme — agora a
+                // largura sai do próprio conteúdo (ver iconSpacing lá).
+                compactBar: rootSurface.compactBar
+            }
+
+            PowerProfileToggle {
+                id: powerProfileModule
+                x: parent.width - (batteryModule.visible ? batteryModule.baseWidth + contentRow.gap : 0) - baseWidth
                 compactBar: rootSurface.compactBar
             }
 

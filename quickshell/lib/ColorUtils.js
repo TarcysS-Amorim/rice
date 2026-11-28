@@ -314,6 +314,26 @@ function adaptToAccent(color1, color2) {
 }
 
 /**
+ * Harmonizes a semantic color (success/error/warning) with the wallpaper
+ * palette, WITHOUT losing what makes it that color.
+ *
+ * adaptToAccent() is the wrong tool here: it replaces the hue, so a green
+ * harmonized against a blue accent comes out blue. This keeps the hue and
+ * lifts only the saturation to the accent's level, then nudges the hue a
+ * fraction of the way toward the accent — enough to belong to the palette,
+ * not enough to stop reading as green or red.
+ *
+ * @param {string} color - The semantic color (any Qt.color-compatible string).
+ * @param {string} accent - The palette accent to harmonize against.
+ * @param {number} amount - How much accent to blend in (0-1). Default: 0.12.
+ * @returns {Qt.rgba} The harmonized color.
+ */
+function harmonize(color, accent, amount = 0.12) {
+  var tuned = colorWithSaturationOf(color, accent);
+  return mix(tuned, accent, 1 - amount);
+}
+
+/**
  * Mixes two colors by a given percentage.
  *
  * @param {string} color1 - The first color (any Qt.color-compatible string).

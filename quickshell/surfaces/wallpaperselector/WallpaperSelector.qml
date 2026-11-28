@@ -129,6 +129,7 @@ PanelWindow {
                     id: hues
                     anchors.verticalCenter: parent.verticalCenter
                     uiScale: root.uiScale
+                    animDuration: Theme.animations.duration.faster
                     bgColor: Theme.colors.bgBase
                     selectedValue: WallpaperService.hueFilter
                     onValueSelected: v => WallpaperService.hueFilter = v

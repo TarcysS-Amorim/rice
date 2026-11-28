@@ -74,3 +74,18 @@ name = "gtk-xray"
 template = "~/.config/bnchroma/templates/gtk-xray.css"
 output = ["~/.themes/bn-adw/gtk-3.0/colors-xray.css", "~/.themes/bn-adw/gtk-4.0/colors-xray.css"]
 command = "dconf write /org/gnome/desktop/interface/gtk-theme \"''\"; sleep 0.05; dconf write /org/gnome/desktop/interface/gtk-theme \"'bn-adw'\""
+
+# Fundos do libadwaita (Nautilus e cia.). Apps GTK4 modernos ignoram o tema
+# ~/.themes/bn-adw, então o colors-solid.css não chega neles — o único arquivo
+# que o libadwaita lê é ~/.config/gtk-4.0/gtk.css. Esse caminho é um diretório
+# real e gravável: não vem de home-manager nem do store do Nix, se não o
+# bnchroma não conseguiria escrever.
+#
+# O `nautilus -q` encerra a instância em segundo plano; o próximo Nautilus
+# aberto já lê o gtk.css novo. O `|| true` é porque ele sai diferente de zero
+# quando não há instância rodando.
+[[templates]]
+name = "gtk4-adw"
+template = "~/.config/bnchroma/templates/gtk4-adw.css"
+output = "~/.config/gtk-4.0/gtk.css"
+command = "nautilus -q || true"

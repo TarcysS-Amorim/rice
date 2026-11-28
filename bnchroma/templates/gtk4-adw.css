@@ -1,0 +1,57 @@
+/* ============================================================================
+ * gtk4-adw.css — fundos do libadwaita tingidos pelo wallpaper.
+ *
+ * Vai pra ~/.config/gtk-4.0/gtk.css, que é o único lugar que o libadwaita lê
+ * pra sobrescrever cor: apps GTK4 modernos (Nautilus, Ajustes, Calculadora)
+ * ignoram o tema ~/.themes/bn-adw, então o colors-solid.css não os alcança.
+ *
+ * O bnchroma não tem os papéis do Material You, então os fundos saem do
+ * degradê col.1..16 (luminosidade 2,5% → 100%), na mesma escada do
+ * quickshell.json — o shell e o Nautilus ficam no mesmo tom:
+ *
+ *   surface               col.1    bgBase
+ *   surface_container_low col.2    bgSurface
+ *   surface_container     col.3    bgElevated
+ *   surface_container_high col.4   bgOverlay
+ *   on_surface            col.16   texto
+ *   primary / on_primary  col.6 / col.16   (igual ao accent do colors-solid.css)
+ * ========================================================================= */
+
+:root {
+  --window-bg-color: {{col.1.hex}};
+  --window-fg-color: {{col.16.hex}};
+  --view-bg-color: {{col.1.hex}};
+  --view-fg-color: {{col.16.hex}};
+  --headerbar-bg-color: {{col.2.hex}};
+  --headerbar-fg-color: {{col.16.hex}};
+  --sidebar-bg-color: {{col.2.hex}};
+  --sidebar-fg-color: {{col.16.hex}};
+  --secondary-sidebar-bg-color: {{col.2.hex}};
+  --card-bg-color: {{col.3.hex}};
+  --popover-bg-color: {{col.3.hex}};
+  --dialog-bg-color: {{col.3.hex}};
+  --accent-bg-color: {{col.6.hex}};
+  --accent-fg-color: {{col.16.hex}};
+}
+
+/* Fallback: libadwaita < 1.6 não conhece as custom properties acima e só
+ * entende @define-color. Os dois blocos dizem a mesma coisa. */
+@define-color window_bg_color {{col.1.hex}};
+@define-color window_fg_color {{col.16.hex}};
+@define-color view_bg_color {{col.1.hex}};
+@define-color view_fg_color {{col.16.hex}};
+@define-color headerbar_bg_color {{col.2.hex}};
+@define-color headerbar_fg_color {{col.16.hex}};
+@define-color sidebar_bg_color {{col.2.hex}};
+@define-color sidebar_fg_color {{col.16.hex}};
+@define-color secondary_sidebar_bg_color {{col.2.hex}};
+@define-color secondary_sidebar_fg_color {{col.16.hex}};
+@define-color card_bg_color {{col.3.hex}};
+@define-color card_fg_color {{col.16.hex}};
+@define-color popover_bg_color {{col.3.hex}};
+@define-color popover_fg_color {{col.16.hex}};
+@define-color dialog_bg_color {{col.3.hex}};
+@define-color dialog_fg_color {{col.16.hex}};
+@define-color accent_bg_color {{col.6.hex}};
+@define-color accent_fg_color {{col.16.hex}};
+@define-color accent_color {{col.10.hex}};

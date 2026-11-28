@@ -41,6 +41,7 @@ ShellRoot {
         NotificationService;
         InhibitorService;
         WeatherService;
+        StocksService;
         CalendarService;
         NetworkService;
         MprisService;

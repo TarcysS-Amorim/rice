@@ -22,3 +22,6 @@
 
 # gerado em runtime pelo desktop_widget_fetcher
 /quickshell/scripts/cache/
+
+# bytecode do python (aparece se algum script for importado como módulo)
+__pycache__/

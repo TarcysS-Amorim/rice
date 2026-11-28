@@ -72,7 +72,7 @@ BarModule {
 
         Behavior on color {
             ColorAnimation {
-                duration: 300
+                duration: Theme.animations.duration.slow
                 easing.type: Easing.OutExpo
             }
         }
@@ -99,7 +99,7 @@ BarModule {
 
             Behavior on x {
                 NumberAnimation {
-                    duration: 300
+                    duration: Theme.animations.duration.slow
                     easing.type: Easing.OutExpo
                 }
             }

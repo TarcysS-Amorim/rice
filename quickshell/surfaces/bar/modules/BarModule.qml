@@ -19,12 +19,11 @@ StyledClippingRectangle {
 
     readonly property bool wantsExpanded: GlobalStates.expandedBarModule === root.name && !GlobalCache.loadLockScreen
     readonly property bool isAnimating: expandSequence.running || collapseSequence.running
-    readonly property bool isCompactResting: compactBar && !collapseSequence.running && animY === 0
+    readonly property bool isCompactResting: compactBar && !collapseSequence.running && !isExpanded
 
     property Component initialContent: null
     property Component expandedContent: null
 
-    property real animY: 0
     property real animHeight: Theme.sizes.barModuleBaseHeight
     property real animWidth: baseWidth
 
@@ -64,6 +63,11 @@ StyledClippingRectangle {
 
     baseRadius: (Theme.sizes.barModuleBaseHeight / 2) + 16
 
+    // O painel aberto cresce em cima da propria barra, entao ele precisa ficar
+    // acima dos pills vizinhos (que, por ordem de declaracao, desenhariam por
+    // cima dele).
+    z: isExpanded || isAnimating ? 1 : 0
+
     color: isCompactResting ? "transparent" : (GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase)
     border.color: isCompactResting ? "transparent" : Theme.colors.borderFrame
     border.width: GlobalSettings.enableBorders ? 1 : 0
@@ -85,7 +89,6 @@ StyledClippingRectangle {
         }
     }
 
-    y: animY
     implicitHeight: animHeight
     implicitWidth: animWidth
 
@@ -154,14 +157,6 @@ StyledClippingRectangle {
     SequentialAnimation {
         id: expandSequence
 
-        NumberAnimation {
-            target: root
-            property: "animY"
-            to: Theme.sizes.barHeight + 12
-            duration: root.dur(Theme.animations.duration.normal)
-            easing.type: Theme.animations.easing.outBack
-        }
-
         ParallelAnimation {
             NumberAnimation {
                 target: root
@@ -191,32 +186,23 @@ StyledClippingRectangle {
         onFinished: root.applyExpandedStateIfIdle()
     }
 
-    SequentialAnimation {
+    ParallelAnimation {
         id: collapseSequence
 
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "animHeight"
-                to: Theme.sizes.barModuleBaseHeight
-                duration: root.dur(Theme.animations.duration.standard)
-                easing.type: Theme.animations.easing.outExpo
-            }
-            NumberAnimation {
-                target: root
-                property: "animWidth"
-                to: root.baseWidth
-                duration: root.dur(Theme.animations.duration.standard)
-                easing.type: Theme.animations.easing.outExpo
-            }
+        NumberAnimation {
+            target: root
+            property: "animHeight"
+            to: Theme.sizes.barModuleBaseHeight
+            duration: root.dur(Theme.animations.duration.standard)
+            easing.type: Theme.animations.easing.outExpo
         }
 
         NumberAnimation {
             target: root
-            property: "animY"
-            to: 0
-            duration: root.dur(Theme.animations.duration.slower)
-            easing.type: Theme.animations.easing.outBack
+            property: "animWidth"
+            to: root.baseWidth
+            duration: root.dur(Theme.animations.duration.standard)
+            easing.type: Theme.animations.easing.outExpo
         }
 
         onFinished: root.applyExpandedStateIfIdle()
@@ -237,7 +223,7 @@ StyledClippingRectangle {
             anchors.fill: parent
             enabled: root.enableClickToExpand
             hoverEnabled: enabled
-            cursorShape: !root.enableClickToExpand || root.isExpanded || root.animY > 0 ? undefined : Qt.PointingHandCursor
+            cursorShape: !root.enableClickToExpand || root.isExpanded ? undefined : Qt.PointingHandCursor
             onEntered: root.isHovered = true
             onExited: root.isHovered = false
             acceptedButtons: Qt.LeftButton | Qt.RightButton

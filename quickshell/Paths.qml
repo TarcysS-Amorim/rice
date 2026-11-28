@@ -25,6 +25,11 @@ Singleton {
 
     readonly property string state: local + "/state/bnsplit"
 
+    // ADAPTADO: estado da ilha de bolsa. Fica fora do diretório da config de
+    // propósito — aqui ela é gravável (symlink pro repo), mas o pedido é que
+    // nada escrito em runtime more junto do código.
+    readonly property string quickshellState: local + "/state/quickshell"
+
     readonly property string screenshotDir: pictures + "/Screenshots"
 
     readonly property string bnclipDecodeTempDir: "/tmp/bnsplit/bnclip"
@@ -40,6 +45,7 @@ Singleton {
     readonly property string greeterSettingsJsonFile: "/var/lib/greeter/bnsplit/greeter-settings.json"
     readonly property string qalcHistory: state + "/qalc.history"
     readonly property string weatherFile: state + "/weather.json"
+    readonly property string stocksFile: quickshellState + "/stocks.json"
     readonly property string mprisFile: state + "/mpris-players.json"
     readonly property string updatesJsonFile: state + "/updates.json"
     readonly property string todoistTasksFile: cache + "/bnsplit/todoist/tasks.json"
@@ -57,6 +63,7 @@ Singleton {
     readonly property string rectDetectorScript: scripts + "/rect_detector.py"
     readonly property string mprisPlayersProcessorScript: scripts + "/mpris_players_processor.sh"
     readonly property string weatherFetcherScript: scripts + "/weather_fetcher.sh"
+    readonly property string stocksFetcherScript: scripts + "/stocks_fetcher.py"
     readonly property string calendarFetcherScript: scripts + "/calendar_fetcher.py"
     readonly property string processesFetcherScript: scripts + "/processes_fetcher.py"
     readonly property string filesFetcherScript: scripts + "/files_fetcher.py"
@@ -97,6 +104,7 @@ Singleton {
             Quickshell.execDetached(["mkdir", "-p", `${trim(bnclipDecodeTempDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(colorPickerTempDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(state)}`]);
+            Quickshell.execDetached(["mkdir", "-p", `${trim(quickshellState)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(dotconfDir)}`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(cache)}/bnsplit/todoist`]);
             Quickshell.execDetached(["mkdir", "-p", `${trim(wallhavenThumbnailsDir)}`]);

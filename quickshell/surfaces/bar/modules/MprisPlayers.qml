@@ -16,19 +16,131 @@ BarModule {
     id: root
     name: "mprisPlayers"
 
-    baseWidth: Theme.sizes.barModuleBaseHeight + 28
+    // Com mídia tocando a ilha troca o ícone pelo visualizer do cava. Quem
+    // segura o estado (e a carência de ~1s ao pausar) é o CavaService, porque
+    // existe uma bar por monitor e todas têm que concordar.
+    readonly property bool showVisualizer: CavaService.active
+
+    // Geometria do visualizer. A largura da ilha sai daqui, então a espessura
+    // e o vão das barras ficam definidos num lugar só e descem pro componente.
+    readonly property real barThickness: 3
+    readonly property real barGap: 3
+    readonly property real visualizerMarginH: 10
+    readonly property real visualizerMarginV: 8
+    readonly property real visualizerWidth: (CavaService.bars * barThickness) + (Math.max(CavaService.bars - 1, 0) * barGap)
+
+    readonly property real iconWidth: Theme.sizes.barModuleBaseHeight + 28
+
+    baseWidth: showVisualizer ? Math.round(visualizerWidth + (visualizerMarginH * 2)) : iconWidth
     expandedWidth: 520
     expandedHeight: MprisService.players.length > 1 ? 274 : 220
-    enableClickToExpand: !isExpanded
-    onRightButtonClicked: MprisService.players[MprisService.bestPlayerIndex].togglePlaying()
+
+    // O clique da ilha é todo tratado pelo MouseArea do initialContent (o
+    // esquerdo muda de sentido conforme o estado), então o clique padrão do
+    // BarModule fica desligado de vez.
+    enableClickToExpand: false
+
+    // O animWidth do BarModule nasce ligado ao baseWidth, mas a animação de
+    // recolher quebra esse vínculo. Sem isto a ilha mudaria de largura só até a
+    // primeira vez que o menu fosse aberto e fechado.
+    onBaseWidthChanged: if (!isExpanded && !isAnimating)
+        animWidth = baseWidth
+
+    // As sequências de abrir/fechar ignoram o baseWidth enquanto correm, e o
+    // `to:` delas é lido uma vez só, no início. Se a mídia trocar de estado no
+    // meio da transição, a ilha pararia na largura antiga — e aí a área de
+    // clique, que acompanha a ilha, não bateria mais com o que está desenhado.
+    onIsAnimatingChanged: if (!isAnimating && !isExpanded && animWidth !== baseWidth)
+        animWidth = baseWidth
+
+    // O menu de mídia só faz sentido com algo tocando — parado, a ilha é só o
+    // botão de retomar. O gate fica aqui, e não em cada entrada, porque além
+    // do clique o módulo também é aberto pelo SUPER+SHIFT+P (GlobalShortcuts)
+    // e pelo `bar toggleModule/openModule` (GlobalIpc), que são genéricos e
+    // não devem saber de regra de módulo.
+    //
+    // Só barra a abertura: um menu já aberto continua aberto se a mídia parar,
+    // senão pausar de dentro dele o fecharia na cara de quem clicou.
+    Connections {
+        target: GlobalStates
+        function onExpandedBarModuleChanged() {
+            if (GlobalStates.expandedBarModule === root.name && !root.showVisualizer)
+                GlobalStates.expandedBarModule = "";
+        }
+    }
 
     initialContent: Item {
         MaterialSymbol {
-            iconName: MprisService.players.length > 0 ? (MprisService.isAnyPlaying ? "pause" : "play_arrow") : "music_note"
-            opacity: MprisService.players.length === 0 ? 0.35 : 1
+            // Tocando é o visualizer que aparece, então aqui só sobram os dois
+            // estados parados: sem mídia e pausado.
+            iconName: MprisService.players.length > 0 ? "play_arrow" : "music_note"
+            opacity: root.showVisualizer ? 0 : (MprisService.players.length === 0 ? 0.35 : 1)
+            visible: opacity > 0
             anchors.centerIn: parent
             filled: false
-            iconSize: MprisService.isAnyPlaying || MprisService.players.length === 0 ? 28 : 34
+            iconSize: MprisService.players.length === 0 ? 28 : 34
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animations.duration.normal
+                    easing.type: Theme.animations.easing.outCirc
+                }
+            }
+        }
+
+        CavaVisualizer {
+            anchors.fill: parent
+            anchors.leftMargin: root.visualizerMarginH
+            anchors.rightMargin: root.visualizerMarginH
+            anchors.topMargin: root.visualizerMarginV
+            anchors.bottomMargin: root.visualizerMarginV
+            barThickness: root.barThickness
+            barGap: root.barGap
+            opacity: root.showVisualizer ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.animations.duration.normal
+                    easing.type: Theme.animations.easing.outCirc
+                }
+            }
+        }
+
+        // Irmão do ícone e do visualizer, nunca filho: o ícone some ao tocar
+        // (opacity 0 -> visible false) e levaria a área de clique junto, e as
+        // barras do visualizer ficariam por cima. Preenche o Item inteiro, que
+        // o Loader do BarModule já estica até as bordas da ilha, e o z garante
+        // a cobertura nos dois estados mesmo se a ordem acima mudar.
+        MouseArea {
+            anchors.fill: parent
+            z: 1
+            hoverEnabled: true
+            cursorShape: root.showVisualizer || MprisService.lastPlayer ? Qt.PointingHandCursor : Qt.ArrowCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onEntered: root.isHovered = true
+            onExited: root.isHovered = false
+
+            onClicked: mouse => {
+                // Tocando, a ilha é o visualizer e os dois botões abrem o menu:
+                // não há mais o ícone de play pra dar sentido ao toque direto.
+                if (root.showVisualizer) {
+                    GlobalStates.expandedBarModule = root.name;
+                } else if (mouse.button === Qt.LeftButton) {
+                    // Parado, o esquerdo só retoma a última mídia que tocou. Se
+                    // o player sumiu, o lastPlayer já cai pro próximo; se não há
+                    // nenhum, o clique não faz nada. O direito também não abre
+                    // menu aqui (ver as Connections lá em cima).
+                    const player = MprisService.lastPlayer;
+                    if (player && player.canTogglePlaying) {
+                        // Mesmo cuidado do menu: desarma o restaurar-ao-desmutar
+                        // do MprisService, senão ele desfaz o toque seguinte.
+                        MprisService.prevPlayingPlayers = [];
+                        player.togglePlaying();
+                    }
+                }
+                mouse.accepted = true;
+            }
         }
     }
 

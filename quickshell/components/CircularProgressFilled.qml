@@ -13,7 +13,7 @@ Item {
     property color secondaryColor: Theme.colors.bgElevated
     property color contentColor: Theme.colors.white
     property bool enableAnimation: true
-    property int animationDuration: 800
+    property int animationDuration: Theme.animations.duration.long
     property var easingType: Easing.OutCubic
     property bool showText: true
     property bool showIcon: false

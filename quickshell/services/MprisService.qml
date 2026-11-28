@@ -18,6 +18,18 @@ Singleton {
     readonly property list<string> priorityOrder: ["Spotify", "Fastpotify", "Mozilla zen"]
     readonly property bool isAnyPlaying: players.some(player => player.isPlaying)
 
+    // "Última mídia": o player que entrou em Playing mais recentemente. O nome
+    // guardado é o dbusName (o objeto Mpris some quando o app fecha), e o
+    // lastPlayer abaixo cai pro bestPlayerIndex se esse player não existir mais.
+    property string lastPlayingDbusName: ""
+
+    readonly property var lastPlayer: {
+        const byName = players.find(p => p.dbusName === lastPlayingDbusName);
+        if (byName)
+            return byName;
+        return bestPlayerIndex !== -1 ? players[bestPlayerIndex] : null;
+    }
+
     onPlayersChanged: updateConnections()
     Component.onCompleted: updateConnections()
 
@@ -55,6 +67,8 @@ Singleton {
                 player: player
             });
             _connections[player.dbusName] = conn;
+            if (player.isPlaying && !lastPlayingDbusName)
+                lastPlayingDbusName = player.dbusName;
         });
     }
 
@@ -78,6 +92,11 @@ Singleton {
         Connections {
             property var player
             target: player
+
+            function onIsPlayingChanged() {
+                if (player.isPlaying)
+                    root.lastPlayingDbusName = player.dbusName;
+            }
 
             function onTrackChanged() {
                 processTrack();

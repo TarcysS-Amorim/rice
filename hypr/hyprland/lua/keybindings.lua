@@ -11,9 +11,13 @@
 --   SUPER + CONTROL + SHIFT + Q   novo: sair do Hyprland. O upstream não tem
 --                            atalho de saída porque usa o menu de energia do
 --                            Quickshell, que só chega na Fase 5
+--   SUPER + CONTROL + Q      novo: fechamento forçado, para apps que ignoram o
+--                            close educado do SUPER + Q (TradingView Flatpak)
 --   SUPER + ALT + M          novo: mangohud-toggle, que nesta máquina estava em
 --                            SUPER + SHIFT + M — ocupado aqui pelo scratchpad
 --   SUPER + SHIFT + T        comentado: o tradutor está fora do escopo do port
+--   SUPER + setas            novo: foco direcional, espelhando SUPER + ALT + HJKL
+--   SUPER + roda do mouse    novo: anda pelos workspaces (wk:go next/previous)
 
 local json = require("hyprland.lua.utils.json")
 local wk = require("hyprland.lua.utils.workspaces")
@@ -71,6 +75,21 @@ hl.bind("XF86Calculator", hl.dsp.global("quickshell:launcher-calculator"), { rep
 hl.bind("SUPER + S", hl.dsp.layout("swapsplit"), { description = "Swap split" })
 hl.bind("SUPER + Y", hl.dsp.layout("togglesplit"), { description = "Toggle window split" })
 hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window", repeating = true })
+-- ADAPTADO: fechamento forçado. Apps Electron empacotados em Flatpak (o
+-- TradingView é o caso aqui) ignoram o xdg_toplevel.close que o SUPER + Q
+-- envia, então a janela nunca sai. Este atalho pede o fechamento educado e,
+-- se em 2s o processo ainda estiver de pé, manda SIGTERM e depois SIGKILL.
+hl.bind("SUPER + CONTROL + Q", function()
+	local w = hl.get_active_window()
+	if w == nil then
+		return
+	end
+	hl.dispatch(hl.dsp.window.close())
+	hl.dispatch(hl.dsp.exec_cmd(
+		"sh -c 'sleep 2; kill -0 " .. w.pid .. " 2>/dev/null || exit 0; " ..
+		"kill -TERM " .. w.pid .. "; sleep 3; kill -KILL " .. w.pid .. " 2>/dev/null'"
+	))
+end, { description = "Force close window" })
 hl.bind("SUPER + T", function()
 	hl.dispatch(hl.dsp.window.float())
 	local active_window = hl.get_active_window()
@@ -138,6 +157,13 @@ hl.bind("SUPER + ALT + J", hl.dsp.focus({ direction = "down" }), { description =
 hl.bind("SUPER + ALT + K", hl.dsp.focus({ direction = "up" }), { description = "Focus window up", repeating = true })
 hl.bind("SUPER + ALT + L", hl.dsp.focus({ direction = "right" }), { description = "Focus window right", repeating = true })
 
+-- ADAPTADO: as setas fazem o mesmo foco direcional do SUPER + ALT + HJKL acima.
+-- O upstream só tem a versão vim; o SUPER + seta não estava preso a nada.
+hl.bind("SUPER + left", hl.dsp.focus({ direction = "left" }), { description = "Focus window left", repeating = true })
+hl.bind("SUPER + down", hl.dsp.focus({ direction = "down" }), { description = "Focus window down", repeating = true })
+hl.bind("SUPER + up", hl.dsp.focus({ direction = "up" }), { description = "Focus window up", repeating = true })
+hl.bind("SUPER + right", hl.dsp.focus({ direction = "right" }), { description = "Focus window right", repeating = true })
+
 -- Resize
 hl.bind("SUPER + SHIFT + ALT + H", hl.dsp.window.resize({ x = -20, y = 0, relative = true }), { description = "Resize window left", repeating = true })
 hl.bind("SUPER + SHIFT + ALT + J", hl.dsp.window.resize({ x = 0, y = 20, relative = true }), { description = "Resize window down", repeating = true })
@@ -153,6 +179,15 @@ end
 for key, ws in pairs(workspaces) do
 	hl.bind("SUPER + CONTROL + SHIFT + " .. key, wk:move(ws, false), { description = "Move silently to workspace " .. ws, repeating = true })
 end
+
+-- ADAPTADO: SUPER + roda do mouse anda pelos workspaces. Usa o mesmo wk:go do
+-- SUPER + L / SUPER + H, que caminha pelos 9 slots do monitor e sincroniza o
+-- outro monitor; o `focus({ workspace = "e+1" })` do exemplo da upstream
+-- andaria por id global e furaria os slots fixos do workspacerules.lua.
+-- Direção invertida a pedido: roda pra baixo volta, roda pra cima avança
+-- (combina com o natural_scroll = true do input.lua).
+hl.bind("SUPER + mouse_down", wk:go("previous"), { description = "Previous workspace (scroll)" })
+hl.bind("SUPER + mouse_up", wk:go("next"), { description = "Next workspace (scroll)" })
 
 hl.bind("SUPER + M", hl.dsp.workspace.toggle_special("magic"), { description = "Toggle scratchpad" })
 hl.bind("SUPER + SHIFT + M", hl.dsp.window.move({ workspace = "special:magic", follow = true }), { description = "Move to scratchpad (follow)" })
