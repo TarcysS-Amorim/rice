@@ -25,7 +25,11 @@ Item {
     // Centro do módulo ativo em coordenadas desta Item, calculado pelo Bar.qml
     // — que é quem conhece a cadeia de grupos.
     property real anchorCenterX: 0
-    property real edgeMargin: Theme.sizes.barPaddingH
+    // Raio da emenda entre a faixa e o painel. É o mesmo dos cantos da tela:
+    // a barra faz a mesma curva pra morrer na borda e pra descer pro menu.
+    readonly property real joinRadius: Theme.sizes.barCornerRadius
+    // A emenda mora fora do painel, então a margem precisa caber ela.
+    property real edgeMargin: Math.max(Theme.sizes.barPaddingH, joinRadius)
     property bool enableAnimation: true
     // Cor da faixa, pras casquinhas que emendam a barra no painel.
     property color joinColor: Theme.colors.bgBase
@@ -75,7 +79,11 @@ Item {
         // Colado na faixa, sem respiro: a gaveta é um prolongamento da barra.
         y: Theme.sizes.barHeight
 
+        // Em cima o painel é a própria faixa descendo: borda reta, e a curva
+        // fica por conta da emenda, do lado de fora.
         baseRadius: root.shown ? root.shown.popupRadius : Theme.rounding.large
+        baseTopLeftRadius: 0
+        baseTopRightRadius: 0
 
         // Mesma cor e mesma opacidade da faixa: a gaveta é feita do material
         // da barra, não de um cartão por cima dela. Com alfas diferentes a
@@ -132,30 +140,38 @@ Item {
     //
     // A altura acompanha a gaveta (e é cortada pelo clip) pra casquinha não
     // aparecer inteira enquanto o painel ainda tem 3 px de altura.
+    // A emenda: a curva côncava que leva a borda de baixo da faixa pra dentro
+    // da lateral do painel, pros dois não se encontrarem em quina de 90°.
+    //
+    // Mora FORA do painel, encostada nele. A primeira versão ficava por cima,
+    // preenchendo o vão do canto arredondado — e aí duas camadas de 88% de
+    // opacidade se somavam, deixando um crescente escuro no canto. Fora dele
+    // não há sobreposição nenhuma: a emenda encosta na faixa e no painel por
+    // arestas retas em coordenada inteira, que não têm suavização pra deixar
+    // fresta.
+    //
+    // (Por cima também era geometria inútil: casquinha mais canto arredondado,
+    // na mesma cor, dão exatamente o canto quadrado.)
+    //
+    // A altura acompanha a gaveta pra curva não aparecer inteira enquanto o
+    // painel ainda tem 3 px.
     component Join: Item {
         required property bool atRight
 
-        // A casquinha é desenhada um pouco maior que o canto, de forma que o
-        // arco dela caia PRA DENTRO do painel em vez de encostar no arco dele.
-        // Duas bordas suavizadas encostando deixam uma fresta semitransparente
-        // — e era por essa fresta que o desktop aparecia como um fio claro
-        // contornando o canto. Invadindo, a sobra fica cor da faixa sobre cor
-        // da faixa, invisível.
-        readonly property real size: panel.radius + 4
-
-        x: atRight ? panel.x + panel.width - width : panel.x
+        x: atRight ? panel.x + panel.width : panel.x - width
         y: panel.y
-        width: size
-        height: Math.min(size, panel.height)
+        width: root.joinRadius
+        height: Math.min(root.joinRadius, panel.height)
         clip: true
         visible: panel.visible
 
         BarCorner {
-            width: parent.size
-            height: parent.size
-            cornerRadius: parent.size
+            width: root.joinRadius
+            height: root.joinRadius
+            cornerRadius: root.joinRadius
             fillColor: root.joinColor
-            mirrored: parent.atRight
+            // O cheio fica sempre no canto que encosta no painel.
+            mirrored: !parent.atRight
         }
     }
 
