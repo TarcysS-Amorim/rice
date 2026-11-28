@@ -99,7 +99,14 @@ let
 
   # Modo gamer. Precisa do quickshell (pelo `qs ipc`) e do caminho do repo
   # (pelos scripts auxiliares que ele religa).
-  gamer-mode = pkgs.callPackage ./pkgs/gamer-mode.nix { inherit quickshell repo; };
+  # O monitor principal é fixo e não heurística: "o focado na hora de ligar"
+  # desligava a tela errada quando o mouse estava na outra. É a mesma escolha
+  # do hypr/hyprland/lua/utils/monitores.lua (decisão D8), e dá pra sobrepor
+  # na mão com GAMER_MAIN_MONITOR.
+  gamer-mode = pkgs.callPackage ./pkgs/gamer-mode.nix {
+    inherit quickshell repo;
+    monitorPrincipal = "HDMI-A-1";
+  };
 in
 {
   # ==========================================================================

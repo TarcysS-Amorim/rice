@@ -16,7 +16,7 @@
 #          do zero. É o que está no SUPER+CTRL+ESC, pra funcionar com o jogo
 #          segurando o teclado.
 # ============================================================================
-{ pkgs, quickshell, repo }:
+{ pkgs, quickshell, repo, monitorPrincipal }:
 
 pkgs.writeShellApplication {
   name = "gamer-mode";
@@ -86,14 +86,25 @@ pkgs.writeShellApplication {
       })'
     }
 
-    # Desliga todo monitor que não seja o principal. "Principal" = o focado no
-    # momento de ligar, que é onde o jogo está; dá pra fixar por
-    # GAMER_MAIN_MONITOR se algum dia a heurística errar. Errar aqui é
-    # recuperável: o `off` e o `kill` devolvem os monitores pelo reload.
+    # Desliga todo monitor que não seja o principal, que é fixo (vem do
+    # rice-sistema.nix, mesma decisão do hypr/.../utils/monitores.lua).
+    #
+    # Era "o monitor focado no momento de ligar", e isso erra feio quando o
+    # mouse está na outra tela: desligava justamente a que você está olhando.
+    # O GAMER_MAIN_MONITOR continua existindo pra sobrepor na mão.
     monitores_secundarios() {
       local principal
-      principal="''${GAMER_MAIN_MONITOR:-$(hyprctl monitors | awk '/^Monitor /{nome=$2} /focused: yes/{print nome; exit}')}"
+      principal="''${GAMER_MAIN_MONITOR:-${monitorPrincipal}}"
       [ -n "$principal" ] || return 0
+
+      # Se o principal não estiver conectado (cabo trocado, monitor na
+      # tomada errada), não desliga nada: "todos menos um que não existe"
+      # apagaria a tela inteira, e aí nem o botão de sair sobra.
+      if ! hyprctl monitors | awk '/^Monitor /{print $2}' | grep -qx "$principal"; then
+        log "monitor principal ($principal) não está conectado; não desligo nenhum"
+        return 0
+      fi
+
       hyprctl monitors | awk -v p="$principal" '/^Monitor /{ if ($2 != p) print $2 }'
     }
 
