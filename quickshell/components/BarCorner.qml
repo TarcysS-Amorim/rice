@@ -51,7 +51,7 @@ Item {
                 y: 0
                 radiusX: root.cornerRadius
                 radiusY: root.cornerRadius
-                direction: PathArc.Counterclockwise
+                direction: PathArc.Clockwise
             }
 
             PathLine {
