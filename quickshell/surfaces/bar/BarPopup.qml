@@ -36,11 +36,17 @@ Item {
     property Item shown: null
     property real shownCenterX: 0
 
+    // O zero é ignorado nos dois: entre fechar um módulo e abrir outro o
+    // activeModule passa por null, e o anchorCenterX do Bar.qml vai a 0 junto.
+    // Sem a guarda, o painel era posicionado nesse 0 por uma passada de
+    // binding antes do valor bom chegar. Módulo nenhum tem centro 0 — o menor
+    // possível é a margem da faixa mais meia largura.
     onActiveModuleChanged: if (activeModule) {
         shown = activeModule;
-        shownCenterX = anchorCenterX;
+        if (anchorCenterX > 0)
+            shownCenterX = anchorCenterX;
     }
-    onAnchorCenterXChanged: if (open)
+    onAnchorCenterXChanged: if (open && anchorCenterX > 0)
         shownCenterX = anchorCenterX;
 
     anchors.fill: parent
@@ -54,6 +60,15 @@ Item {
         // A altura é a própria animação de abrir e fechar.
         height: root.open ? fullHeight : 0
 
+        // Sem animação nenhuma no x: a gaveta nasce já no lugar e só desce.
+        // Animar aqui fazia o painel atravessar a tela ao abrir — recolhido a
+        // largura é 0, então o x parava no centro do módulo anterior (ou na
+        // margem esquerda, logo depois de um reload) e a abertura arrastava
+        // dali até a âncora nova.
+        //
+        // Seguir o módulo enquanto está aberto continua suave de graça: quem
+        // move a âncora é a largura do próprio módulo, que já é animada, então
+        // o x recebe a mudança em passos pequenos.
         x: Math.round(Math.max(root.edgeMargin, Math.min(root.shownCenterX - (width / 2), root.width - width - root.edgeMargin)))
         // Colado na faixa, sem respiro: a gaveta é um prolongamento da barra.
         y: Theme.sizes.barHeight
@@ -81,14 +96,6 @@ Item {
             enabled: root.enableAnimation
             NumberAnimation {
                 duration: Theme.animations.duration.slower
-                easing.type: Theme.animations.easing.outExpo
-            }
-        }
-
-        Behavior on x {
-            enabled: root.enableAnimation && root.open
-            NumberAnimation {
-                duration: Theme.animations.duration.standard
                 easing.type: Theme.animations.easing.outExpo
             }
         }

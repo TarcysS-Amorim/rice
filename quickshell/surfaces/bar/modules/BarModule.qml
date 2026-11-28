@@ -99,11 +99,30 @@ Item {
             }
         }
 
+        // Com o painel aberto, a informação do segmento some: o conteúdo
+        // desceu pra gaveta, e o que fica na faixa é só a boca de onde ela
+        // saiu.
+        //
+        // É `opacity`, e não `visible`, de propósito: item invisível não
+        // recebe mais clique, e vários módulos tratam o próprio clique aqui
+        // dentro (os ícones do centro de controle, o botão de mídia). Com
+        // opacidade zero eles somem da vista e continuam clicáveis, então
+        // fechar pelo mesmo lugar que abriu continua funcionando.
         Loader {
             id: loader
             anchors.fill: parent
             active: true
             sourceComponent: root.initialContent
+
+            opacity: root.isExpanded ? 0 : 1
+
+            Behavior on opacity {
+                enabled: root.enableAnimation
+                NumberAnimation {
+                    duration: Theme.animations.duration.normal
+                    easing.type: Theme.animations.easing.outExpo
+                }
+            }
         }
 
         MouseArea {
