@@ -125,8 +125,8 @@ Singleton {
             barModuleBaseHeight: 30,
             // Recuo da faixa até o primeiro e o último segmento.
             barPaddingH: 10,
-            // Vão entre grupos vizinhos e entre segmentos de um mesmo grupo.
-            barGroupGap: 14,
+            // Vão entre segmentos vizinhos. Entre os três grupos não há vão:
+            // eles são posicionados por âncora (esquerda / centro / direita).
             barSegmentGap: 6,
             // Raio dos cantos côncavos sob as duas pontas da barra.
             barCornerRadius: 12,

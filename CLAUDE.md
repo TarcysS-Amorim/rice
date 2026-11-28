@@ -13,7 +13,8 @@ cores tiradas do wallpaper (bnchroma).
 A estratégia é **portar, não reescrever**: copiar o código do upstream e adaptar ao NixOS, peça por peça.
 
 O plano em fases está em `docs/PLANO.md`. Siga uma fase por vez.
-Doc de apoio: `docs/SELETOR-WALLPAPER.md` (seletor de wallpaper).
+Docs de apoio: `docs/BARRA.md` (a barra contínua e as gavetas dos menus) e
+`docs/SELETOR-WALLPAPER.md` (seletor de wallpaper).
 
 ## Ambiente do usuário
 

@@ -14,7 +14,8 @@ import "../../lib/ColorUtils.js" as ColorUtils
  * crescendo; numa faixa contínua o segmento não pode crescer sem empurrar os
  * vizinhos, então o painel saiu de dentro do módulo e veio pra cá.
  *
- * A abertura é só a altura desenrolando a partir da barra, com o conteúdo
+ * A abertura é a gaveta saindo da boca do segmento clicado: largura e altura
+ * crescem juntas, do tamanho do segmento até o tamanho cheio, com o conteúdo
  * parado em tamanho cheio por baixo do corte — o painel revela, não espreme.
  */
 Item {
@@ -147,17 +148,6 @@ Item {
         }
     }
 
-    // A emenda. O canto arredondado de cima abre um vão em L entre a borda da
-    // faixa e a curva do painel; sem nada ali aparece o desktop, e é esse
-    // pedaço claro que corta a barra do menu ao meio. Preenchido com a cor da
-    // faixa, o mesmo canto passa a ler como uma superfície só descendo pro
-    // painel.
-    //
-    // É a peça dos cantos da tela de cabeça pra dentro: lá a casquinha sobra
-    // pra fora da barra, aqui ela sobra pra dentro do vão.
-    //
-    // A altura acompanha a gaveta (e é cortada pelo clip) pra casquinha não
-    // aparecer inteira enquanto o painel ainda tem 3 px de altura.
     // A emenda: a curva côncava que leva a borda de baixo da faixa pra dentro
     // da lateral do painel, pros dois não se encontrarem em quina de 90°.
     //
