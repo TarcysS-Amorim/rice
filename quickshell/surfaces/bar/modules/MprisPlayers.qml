@@ -40,19 +40,6 @@ BarModule {
     // BarModule fica desligado de vez.
     enableClickToExpand: false
 
-    // O animWidth do BarModule nasce ligado ao baseWidth, mas a animação de
-    // recolher quebra esse vínculo. Sem isto a ilha mudaria de largura só até a
-    // primeira vez que o menu fosse aberto e fechado.
-    onBaseWidthChanged: if (!isExpanded && !isAnimating)
-        animWidth = baseWidth
-
-    // As sequências de abrir/fechar ignoram o baseWidth enquanto correm, e o
-    // `to:` delas é lido uma vez só, no início. Se a mídia trocar de estado no
-    // meio da transição, a ilha pararia na largura antiga — e aí a área de
-    // clique, que acompanha a ilha, não bateria mais com o que está desenhado.
-    onIsAnimatingChanged: if (!isAnimating && !isExpanded && animWidth !== baseWidth)
-        animWidth = baseWidth
-
     // O menu de mídia só faz sentido com algo tocando — parado, a ilha é só o
     // botão de retomar. O gate fica aqui, e não em cada entrada, porque além
     // do clique o módulo também é aberto pelo SUPER+SHIFT+P (GlobalShortcuts)

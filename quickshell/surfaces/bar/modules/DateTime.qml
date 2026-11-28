@@ -15,7 +15,6 @@ BarModule {
     baseWidth: 200
     expandedWidth: 650
     expandedHeight: 362
-    enableClickToExpand: !isExpanded
 
     property date selectedDate: new Date()
     readonly property var selectedEvents: CalendarService.eventsByDate[CalendarService.dateKey(selectedDate)] ?? []

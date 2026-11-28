@@ -3,10 +3,26 @@ import qs
 import qs.components
 import "../../../lib/ColorUtils.js" as ColorUtils
 
-StyledClippingRectangle {
+/**
+ * Um módulo da barra contínua.
+ *
+ * O módulo é só o SEGMENTO: altura fixa (`Theme.sizes.barModuleBaseHeight`),
+ * centrado na faixa, com fundo arredondado sutil em `bgSurface`. Quem desenha
+ * o `expandedContent` é o popup único do Bar.qml, ancorado na borda de baixo
+ * da barra e centrado neste módulo.
+ *
+ * Antes o próprio retângulo crescia de pílula pra painel. Numa faixa contínua
+ * isso não dá: o segmento mora dentro de uma Row e crescer empurraria os
+ * vizinhos — por isso a pílula e o painel viraram duas coisas.
+ *
+ * O módulo não sabe onde o popup aparece; ele só expõe `expandedContent`,
+ * `expandedWidth` e `expandedHeight`. O popup do Bar.qml lê isso do módulo
+ * ativo. Como Component captura o escopo onde foi declarado, o conteúdo
+ * continua enxergando o `root` do módulo mesmo instanciado lá.
+ */
+Item {
     id: root
 
-    shadow: true
     property string name: "_barModule_"
     property int baseWidth: Theme.sizes.barModuleBaseHeight
     property int expandedWidth: 500
@@ -14,108 +30,27 @@ StyledClippingRectangle {
     property bool isHovered: false
     property bool enableClickToExpand: true
     property bool enableAnimation: true
-    property bool isExpanded: false
+    // Os ícones de status (centro de controle) ficam soltos na faixa, sem
+    // fundo de grupo — como na referência.
+    property bool showSegment: true
     required property bool compactBar
-
-    readonly property bool wantsExpanded: GlobalStates.expandedBarModule === root.name && !GlobalCache.loadLockScreen
-    readonly property bool isAnimating: expandSequence.running || collapseSequence.running
-    readonly property bool isCompactResting: compactBar && !collapseSequence.running && !isExpanded
 
     property Component initialContent: null
     property Component expandedContent: null
 
-    property real animHeight: Theme.sizes.barModuleBaseHeight
-    property real animWidth: baseWidth
+    // Raio da moldura do popup. Fica aqui porque é o `expandedContent` de cada
+    // módulo que precisa dele pra encaixar os cantos do conteúdo interno.
+    readonly property real popupRadius: Theme.rounding.large
 
-    function dur(base) {
-        return root.enableAnimation ? base : 0;
-    }
-
-    Behavior on animHeight {
-        enabled: root.enableAnimation && (root.isExpanded && !expandSequence.running && !collapseSequence.running)
-        NumberAnimation {
-            duration: Theme.animations.duration.slower
-            easing.type: Theme.animations.easing.outBack
-        }
-    }
-
-    Behavior on animWidth {
-        enabled: root.enableAnimation && (root.isExpanded && !expandSequence.running && !collapseSequence.running)
-        NumberAnimation {
-            duration: Theme.animations.duration.slower
-            easing.type: Theme.animations.easing.outBack
-        }
-    }
-
-    onExpandedHeightChanged: {
-        if (root.isExpanded && !expandSequence.running && !collapseSequence.running) {
-            animHeight = expandedHeight;
-        }
-    }
-
-    onExpandedWidthChanged: {
-        if (root.isExpanded && !expandSequence.running && !collapseSequence.running) {
-            animWidth = expandedWidth;
-        }
-    }
+    readonly property bool isExpanded: GlobalStates.expandedBarModule === root.name && !GlobalCache.loadLockScreen
 
     signal rightButtonClicked
 
-    baseRadius: (Theme.sizes.barModuleBaseHeight / 2) + 16
+    implicitWidth: baseWidth
+    implicitHeight: Theme.sizes.barModuleBaseHeight
 
-    // O painel aberto cresce em cima da propria barra, entao ele precisa ficar
-    // acima dos pills vizinhos (que, por ordem de declaracao, desenhariam por
-    // cima dele).
-    z: isExpanded || isAnimating ? 1 : 0
-
-    color: isCompactResting ? "transparent" : (GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase)
-    border.color: isCompactResting ? "transparent" : Theme.colors.borderFrame
-    border.width: GlobalSettings.enableBorders ? 1 : 0
-    clip: true
-
-    Behavior on color {
-        enabled: root.enableAnimation && collapseSequence.running
-        ColorAnimation {
-            duration: Theme.animations.duration.verySlow
-            easing.type: Theme.animations.easing.outCirc
-        }
-    }
-
-    Behavior on border.color {
-        enabled: root.enableAnimation && collapseSequence.running
-        ColorAnimation {
-            duration: Theme.animations.duration.slow
-            easing.type: Theme.animations.easing.linear
-        }
-    }
-
-    implicitHeight: animHeight
-    implicitWidth: animWidth
-
-    onWantsExpandedChanged: applyExpandedStateIfIdle()
-
-    Component.onCompleted: {
-        isExpanded = wantsExpanded;
-    }
-
-    function applyExpandedStateIfIdle() {
-        if (isAnimating)
-            return;
-        if (isExpanded !== wantsExpanded)
-            isExpanded = wantsExpanded;
-    }
-
-    onIsExpandedChanged: {
-        loaderOpacitySequence.stop();
-        loaderOpacitySequence.start();
-
-        if (isExpanded) {
-            expandSequence.start();
-        } else {
-            collapseSequence.start();
-        }
-    }
-
+    // Largura que muda sozinha (mídia trocando de ícone pro visualizer, ticker
+    // entrando ou saindo) desliza em vez de pular.
     Behavior on baseWidth {
         enabled: root.enableAnimation
         NumberAnimation {
@@ -124,98 +59,50 @@ StyledClippingRectangle {
         }
     }
 
-    SequentialAnimation {
-        id: loaderOpacitySequence
+    StyledClippingRectangle {
+        id: segment
 
-        NumberAnimation {
-            target: loader
-            property: "opacity"
-            to: 0
-            duration: root.dur(Theme.animations.duration.faster)
-            easing.type: Theme.animations.easing.outExpo
-        }
-
-        ScriptAction {
-            script: {
-                loader.sourceComponent = root.isExpanded ? root.expandedContent : root.initialContent;
-            }
-        }
-
-        PauseAnimation {
-            duration: root.dur(Theme.animations.duration.slower)
-        }
-
-        NumberAnimation {
-            target: loader
-            property: "opacity"
-            to: 1
-            duration: root.dur(Theme.animations.duration.normal)
-            easing.type: Theme.animations.easing.outExpo
-        }
-    }
-
-    SequentialAnimation {
-        id: expandSequence
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "animHeight"
-                to: root.expandedHeight
-                duration: root.dur(Theme.animations.duration.slower)
-                easing.type: Theme.animations.easing.outBack
-            }
-            NumberAnimation {
-                target: root
-                property: "animWidth"
-                to: root.expandedWidth
-                duration: root.dur(Theme.animations.duration.slower)
-                easing.type: Theme.animations.easing.outBack
-            }
-        }
-
-        ScriptAction {
-            script: {
-                if (animHeight !== expandedHeight)
-                    animHeight = expandedHeight;
-                if (animWidth !== expandedWidth)
-                    animWidth = expandedWidth;
-            }
-        }
-
-        onFinished: root.applyExpandedStateIfIdle()
-    }
-
-    ParallelAnimation {
-        id: collapseSequence
-
-        NumberAnimation {
-            target: root
-            property: "animHeight"
-            to: Theme.sizes.barModuleBaseHeight
-            duration: root.dur(Theme.animations.duration.standard)
-            easing.type: Theme.animations.easing.outExpo
-        }
-
-        NumberAnimation {
-            target: root
-            property: "animWidth"
-            to: root.baseWidth
-            duration: root.dur(Theme.animations.duration.standard)
-            easing.type: Theme.animations.easing.outExpo
-        }
-
-        onFinished: root.applyExpandedStateIfIdle()
-    }
-
-    Item {
         anchors.fill: parent
+        baseRadius: height / 2
+        clip: true
+
+        // Em tela cheia (compactBar) os segmentos somem e sobra só a faixa,
+        // que é o que o modo compacto sempre fez.
+        readonly property bool hasBackground: root.showSegment && !root.compactBar
+        readonly property color segmentColor: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgSurface, Theme.opacities.barSegment) : Theme.colors.bgSurface
+
+        color: hasBackground ? segmentColor : "transparent"
+
+        Behavior on color {
+            enabled: root.enableAnimation
+            ColorAnimation {
+                duration: Theme.animations.duration.standard
+                easing.type: Theme.animations.easing.outExpo
+            }
+        }
+
+        // Hover (e módulo com o popup aberto) levantam o fundo um pouco. Fica
+        // numa camada própria pra somar ao fundo do segmento em vez de
+        // substituí-lo.
+        Rectangle {
+            anchors.fill: parent
+            radius: segment.radius
+            color: ColorUtils.transparentize(Theme.colors.textBright, Theme.opacities.barHover)
+            opacity: segment.hasBackground && (root.isHovered || root.isExpanded) ? 1 : 0
+
+            Behavior on opacity {
+                enabled: root.enableAnimation
+                NumberAnimation {
+                    duration: Theme.animations.duration.normal
+                    easing.type: Theme.animations.easing.outExpo
+                }
+            }
+        }
 
         Loader {
             id: loader
             anchors.fill: parent
             active: true
-            focus: true
             sourceComponent: root.initialContent
         }
 
@@ -223,7 +110,7 @@ StyledClippingRectangle {
             anchors.fill: parent
             enabled: root.enableClickToExpand
             hoverEnabled: enabled
-            cursorShape: !root.enableClickToExpand || root.isExpanded ? undefined : Qt.PointingHandCursor
+            cursorShape: root.enableClickToExpand ? Qt.PointingHandCursor : undefined
             onEntered: root.isHovered = true
             onExited: root.isHovered = false
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -236,11 +123,10 @@ StyledClippingRectangle {
 
                 switch (mouse.button) {
                 case Qt.LeftButton:
-                    if (!root.isExpanded)
-                        GlobalStates.expandedBarModule = root.name;
-                    else
-                        GlobalStates.expandedBarModule = "";
-
+                    // Com o painel fora do segmento, clicar de novo no
+                    // segmento fecha — não existe mais o caso "o clique caiu
+                    // dentro do painel aberto".
+                    GlobalStates.expandedBarModule = root.isExpanded ? "" : root.name;
                     break;
                 case Qt.RightButton:
                     root.rightButtonClicked();

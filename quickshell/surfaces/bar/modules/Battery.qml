@@ -18,7 +18,6 @@ BarModule {
     visible: hasBattery
 
     baseWidth: hasBattery ? Theme.sizes.barModuleBaseHeight + 12 : 0
-    enableClickToExpand: !isExpanded
     expandedHeight: 260
     expandedWidth: 480
 

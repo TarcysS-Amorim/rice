@@ -9,14 +9,13 @@ import qs.surfaces.bar.modules.stocks
 import "../../../lib/ColorUtils.js" as ColorUtils
 
 /**
- * Ilha de cotações. Ocupa o vão entre o Resources e o visualizador de mídia —
- * a largura chega pronta do Bar.qml, que é quem conhece os vizinhos.
+ * Segmento de cotações do bloco central da barra.
  *
- * Dois modos, configuráveis no popup:
- *   - sideBySide: todos os tickers lado a lado (padrão; é o que faz sentido na
- *     largura do vão).
+ * Três modos, configuráveis no popup:
+ *   - sideBySide: todos os tickers lado a lado (padrão).
  *   - rotate: um por vez, trocando a cada N segundos. A roda do mouse troca na
  *     mão e segura a rotação automática por um tempo.
+ *   - marquee: fita contínua, numa janela de largura fixa.
  */
 BarModule {
     id: root
@@ -24,25 +23,19 @@ BarModule {
 
     expandedWidth: 580
     expandedHeight: 660
-    // Igual ao Weather: enquanto aberto, o clique é do conteúdo, não da ilha.
-    enableClickToExpand: !isExpanded
-
-    // Mesmo cuidado que o MprisPlayers documenta, e esta ilha precisa mais dele:
-    // a largura dela é o vão entre os vizinhos, então muda sozinha quando o cava
-    // liga ou desliga (o módulo de mídia vai de 64 pra 101 px) ou quando muda o
-    // número de workspaces.
-    //
-    // O `to:` das sequências de abrir/recolher é lido uma vez só, no início da
-    // animação, e a atribuição delas sobrescreve o animWidth. Medido aqui: se a
-    // largura mudar NO MEIO da transição, a ilha para na largura antiga
-    // (base=907 com implicit=904) e não se corrige mais sozinha. Fora da
-    // animação o vínculo com o baseWidth continua valendo — por isso o guarda
-    // `!isAnimating` nos dois.
-    onBaseWidthChanged: if (!isExpanded && !isAnimating)
-        animWidth = baseWidth
-
-    onIsAnimatingChanged: if (!isAnimating && !isExpanded && animWidth !== baseWidth)
-        animWidth = baseWidth
+    // Largura estável, e não medida pelo conteúdo: o bloco central é centrado
+    // na tela, então largura que muda a cada atualização de preço arrastaria o
+    // relógio junto. Ela só muda quando entra ou sai um ticker.
+    baseWidth: {
+        const n = root.visibleSymbols.length;
+        if (n === 0)
+            return Theme.sizes.barStocksEntryWidth;
+        if (StocksService.displayMode === "marquee")
+            return Theme.sizes.barStocksMarqueeWidth;
+        if (StocksService.displayMode === "rotate")
+            return Theme.sizes.barStocksEntryWidth;
+        return n * Theme.sizes.barStocksEntryWidth;
+    }
 
     // Verde/vermelho presos à paleta do wallpaper: mantém o matiz (senão
     // "alta" deixaria de ser verde) e só acerta saturação e um toque de
@@ -337,7 +330,7 @@ BarModule {
         upColor: root.upColor
         downColor: root.downColor
         flatColor: root.flatColor
-        islandRadius: root.radius
+        islandRadius: root.popupRadius
     }
 
     // ------------------------------------------------------ entrada da fita

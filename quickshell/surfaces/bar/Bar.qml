@@ -47,7 +47,14 @@ Scope {
 
         readonly property HyprlandMonitor monitor: HyprlandService.getMonitorOfScreen(screen)
         readonly property string maskTarget: GlobalStates.expandedBarModule
-        readonly property Item maskItem: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "background" ? background : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "controlCenter" ? controlCenterModule : maskTarget === "battery" ? batteryModule : null
+        readonly property Item activeModule: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "controlCenter" ? controlCenterModule : maskTarget === "battery" ? batteryModule : null
+
+        // Centro do módulo aberto, em coordenadas do contentRow. A cadeia é
+        // explícita (grupo + módulo) de propósito: mapToItem não é property e
+        // não reavaliaria o binding quando um vizinho muda de largura e empurra
+        // o módulo — o que acontece toda vez que a mídia vira visualizer.
+        readonly property real activeModuleCenterX: activeModule ? contentRow.x + activeModule.parent.x + activeModule.x + (activeModule.width / 2) : 0
+
         // CORRIGIDO: o monitor ainda é null nos primeiros frames (o Quickshell
         // só casa tela com monitor do Hyprland depois), e o upstream acessa
         // .activeWorkspace direto. Num monitor só isso passa despercebido;
@@ -56,6 +63,7 @@ Scope {
         property bool revealHovered: false
         readonly property bool barRevealed: GlobalSettings.hideTopBar && !GlobalCache.loadLockScreen && (revealHovered || GlobalStates.expandedBarModule !== "")
         readonly property bool barHidden: GlobalSettings.hideTopBar && !GlobalCache.loadLockScreen && !barRevealed
+        readonly property bool barOffscreen: GlobalCache.loadLockScreen || barHidden
 
         exclusionMode: ExclusionMode.Ignore
         visible: GlobalStates.showBar && background.anchors.topMargin >= -Theme.sizes.barHeight - 1
@@ -66,9 +74,9 @@ Scope {
         WlrLayershell.keyboardFocus: (GlobalStates.expandedBarModule !== "" || PolkitService.active) && rootSurface.screen.name === (Hyprland.focusedMonitor?.name ?? "") ? WlrKeyboardFocus.Exclusive : GlobalSettings.hideTopBar ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         mask: Region {
-            item: rootSurface.maskItem === null ? rootSurface.maskItem : contentRow
-            height: rootSurface.maskItem === null ? (rootSurface.barHidden ? 1 : Theme.sizes.barHeight) : 0
-            width: rootSurface.maskItem === null ? rootSurface.width : 0
+            item: rootSurface.activeModule === null ? rootSurface.activeModule : contentRow
+            height: rootSurface.activeModule === null ? (rootSurface.barHidden ? 1 : Theme.sizes.barHeight) : 0
+            width: rootSurface.activeModule === null ? rootSurface.width : 0
         }
 
         Item {
@@ -95,32 +103,19 @@ Scope {
             onClicked: GlobalStates.expandedBarModule = ""
         }
 
+        // A faixa: uma só, colada no topo e nas duas laterais. Sem margem, sem
+        // raio, sem wallpaper aparecendo entre os módulos.
         StyledRectangle {
             id: background
 
-            readonly property real calculatedTopMargin: (rootSurface.compactBar ? 0 : contentRow.margin) + ((Theme.sizes.barHeight - Theme.sizes.barModuleBaseHeight) / 2) - gap
-            property int gap: 3
-
-            implicitHeight: Theme.sizes.barModuleBaseHeight + (gap * 2)
-            height: rootSurface.compactBar ? Theme.sizes.barHeight : implicitHeight
+            height: Theme.sizes.barHeight
 
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.topMargin: (GlobalCache.loadLockScreen || rootSurface.barHidden) ? -Theme.sizes.barHeight - 1 : (rootSurface.compactBar ? 0 : calculatedTopMargin)
-            anchors.leftMargin: contentRow.anchors.leftMargin - gap
-            anchors.rightMargin: contentRow.anchors.rightMargin - gap
+            anchors.topMargin: rootSurface.barOffscreen ? -Theme.sizes.barHeight - 1 : 0
 
-            baseRadius: rootSurface.compactBar ? 0 : implicitHeight - gap
-            color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.88) : Theme.colors.bgBase
-            opacity: rootSurface.compactBar ? 1 : 0
-
-            Behavior on radius {
-                NumberAnimation {
-                    duration: Theme.animations.duration.verySlow
-                    easing.type: Theme.animations.easing.outExpo
-                }
-            }
+            color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, Theme.opacities.barBackground) : Theme.colors.bgBase
 
             Behavior on anchors.topMargin {
                 NumberAnimation {
@@ -129,19 +124,25 @@ Scope {
                 }
             }
 
-            Rectangle {
-                height: 1
-                width: parent.width
+            // Cantos côncavos pendurados nas duas pontas, na cor da faixa.
+            BarCorner {
                 anchors.top: parent.bottom
-                color: Theme.colors.borderFrame
-                opacity: rootSurface.compactBar && (!GlobalCache.loadLockScreen || GlobalSettings.hideTopBar) ? 1 : 0
+                anchors.left: parent.left
+                fillColor: background.color
+            }
+
+            BarCorner {
+                anchors.top: parent.bottom
+                anchors.right: parent.right
+                mirrored: true
+                fillColor: background.color
             }
         }
 
         Rectangle {
             id: overlay
 
-            color: rootSurface.maskItem === null ? "transparent" : ColorUtils.transparentize(Theme.colors.black, 0.14)
+            color: rootSurface.activeModule === null ? "transparent" : ColorUtils.transparentize(Theme.colors.black, 0.14)
             anchors.fill: parent
 
             Behavior on color {
@@ -155,16 +156,12 @@ Scope {
         Item {
             id: contentRow
 
-            readonly property int gap: 10
-            readonly property int margin: 4
-            readonly property real normalMargin: (rootSurface.compactBar ? 0 : margin) + (Theme.sizes.barHeight - Theme.sizes.barModuleBaseHeight) / 2
-            readonly property real hiddenMargin: -Theme.sizes.barHeight
+            // Folga de cima e de baixo do segmento dentro da faixa.
+            readonly property real segmentMargin: (Theme.sizes.barHeight - Theme.sizes.barModuleBaseHeight) / 2
 
             focus: true
             anchors.fill: parent
-            anchors.topMargin: (GlobalCache.loadLockScreen || rootSurface.barHidden) ? hiddenMargin : normalMargin
-            anchors.leftMargin: normalMargin
-            anchors.rightMargin: normalMargin
+            anchors.topMargin: rootSurface.barOffscreen ? -Theme.sizes.barHeight : segmentMargin
             Keys.onEscapePressed: GlobalStates.expandedBarModule = ""
 
             Behavior on anchors.topMargin {
@@ -174,93 +171,94 @@ Scope {
                 }
             }
 
-            Workspaces {
-                id: workspacesModule
+            // ----------------------------------------------- grupo esquerdo
+            Row {
+                id: leftGroup
+
                 anchors.left: parent.left
-                anchors.leftMargin: isExpanded ? contentRow.margin : 0
-                compactBar: rootSurface.compactBar
+                anchors.leftMargin: Theme.sizes.barPaddingH
+                anchors.top: parent.top
+                spacing: Theme.sizes.barSegmentGap
+
+                Workspaces {
+                    id: workspacesModule
+                    compactBar: rootSurface.compactBar
+                }
+
+                Resources {
+                    id: resourcesModule
+                    compactBar: rootSurface.compactBar
+                }
             }
 
-            Resources {
-                id: resourcesModule
-                x: Math.max(workspacesModule.baseWidth + contentRow.gap + (baseWidth / 2) - (implicitWidth / 2), 0)
-                compactBar: rootSurface.compactBar
-            }
-
-            // ADAPTADO: não existe no upstream. Ilha de cotações, ocupando o vão
-            // entre o Resources e o visualizador de mídia.
+            // ------------------------------------------------ bloco central
+            // Centrado na tela como bloco, e não cada módulo no seu lugar —
+            // é o que a referência faz (lá o bloco vai de 376 a 1190 de 1568,
+            // centro em 783 contra 784 da tela).
             //
-            // A largura sai da geometria dos vizinhos em vez de ser fixa, então
-            // ela se reajusta sozinha se mudar o número de workspaces ou se o
-            // cava for desligado (o que encolhe o módulo de mídia).
-            //
-            // De propósito tudo aqui usa `baseWidth`, nunca `implicitWidth`: o
-            // implicitWidth de um vizinho dispara quando ELE expande, e a ilha
-            // seria arrastada junto no meio da animação.
-            Stocks {
-                id: stocksModule
+            // Por isso a ilha de cotações tem largura estável (ver Stocks.qml):
+            // largura que mudasse a cada preço arrastaria o relógio junto.
+            Row {
+                id: centerGroup
 
-                readonly property real gapLeft: workspacesModule.baseWidth + contentRow.gap + resourcesModule.baseWidth + contentRow.gap
-                readonly property real gapRight: (parent.width / 2) - (dateTimeModule.baseWidth / 2) - mprisPlayersModule.baseWidth - (contentRow.gap * 2)
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                spacing: Theme.sizes.barSegmentGap
 
-                baseWidth: Math.max(0, gapRight - gapLeft)
-                // Num monitor estreito o vão não dá pra nada legível; some em
-                // vez de virar uma tira espremida.
-                visible: baseWidth >= 120
-                // Centra o popup expandido sobre a ilha, igual aos outros.
-                x: gapLeft + (baseWidth / 2) - (implicitWidth / 2)
-                compactBar: rootSurface.compactBar
+                Stocks {
+                    id: stocksModule
+                    compactBar: rootSurface.compactBar
+                }
+
+                MprisPlayers {
+                    id: mprisPlayersModule
+                    compactBar: rootSurface.compactBar
+                }
+
+                DateTime {
+                    id: dateTimeModule
+                    compactBar: rootSurface.compactBar
+                }
+
+                Weather {
+                    id: weatherModule
+                    compactBar: rootSurface.compactBar
+                }
             }
 
-            MprisPlayers {
-                id: mprisPlayersModule
-                x: parent.width / 2 - dateTimeModule.baseWidth / 2 - baseWidth / 2 - implicitWidth / 2 - contentRow.gap
-                compactBar: rootSurface.compactBar
-            }
+            // ------------------------------------------------ grupo direito
+            // Os ícones de status ficam soltos na faixa, sem fundo de grupo,
+            // como na referência (medido: do x=1200 ao 1545 o fundo não muda).
+            Row {
+                id: rightGroup
 
-            DateTime {
-                id: dateTimeModule
-                x: parent.width / 2 - implicitWidth / 2
-                compactBar: rootSurface.compactBar
-            }
-
-            Weather {
-                id: weatherModule
-                x: parent.width / 2 + dateTimeModule.baseWidth / 2 + baseWidth / 2 - implicitWidth / 2 + contentRow.gap
-                compactBar: rootSurface.compactBar
-            }
-
-            ControlCenter {
-                id: controlCenterModule
-                // ADAPTADO: sem bateria (desktop) o módulo não existe, então o
-                // espaço dele e o respiro também não entram na conta.
-                readonly property real rightAnchor: parent.width - (batteryModule.visible ? batteryModule.baseWidth + contentRow.gap : 0) - powerProfileModule.baseWidth - contentRow.gap
-                // ADAPTADO: o x centra o painel expandido (520px) no pill, mas
-                // aqui o pill fica colado na direita (sem bateria à direita
-                // dele), então a metade direita do painel saía da tela. O
-                // Math.min prende a borda direita no mesmo recuo que os outros
-                // módulos expandidos usam; enquanto cabe, segue centrado.
-                x: Math.min(rightAnchor - (baseWidth / 2) - (implicitWidth / 2), parent.width - implicitWidth - contentRow.margin)
-                // ADAPTADO: o upstream amarrava a largura à do lado esquerdo
-                // (workspaces + resources), então o pill ficava fixo e o
-                // ListView só espalhava os ícones pra preencher. Com os
-                // inativos escondidos isso virou um vão enorme — agora a
-                // largura sai do próprio conteúdo (ver iconSpacing lá).
-                compactBar: rootSurface.compactBar
-            }
-
-            PowerProfileToggle {
-                id: powerProfileModule
-                x: parent.width - (batteryModule.visible ? batteryModule.baseWidth + contentRow.gap : 0) - baseWidth
-                compactBar: rootSurface.compactBar
-            }
-
-            Battery {
-                id: batteryModule
                 anchors.right: parent.right
-                anchors.rightMargin: isExpanded ? contentRow.margin : 0
-                compactBar: rootSurface.compactBar
+                anchors.rightMargin: Theme.sizes.barPaddingH
+                anchors.top: parent.top
+                spacing: Theme.sizes.barSegmentGap
+
+                ControlCenter {
+                    id: controlCenterModule
+                    showSegment: false
+                    compactBar: rootSurface.compactBar
+                }
+
+                PowerProfileToggle {
+                    id: powerProfileModule
+                    showSegment: false
+                    compactBar: rootSurface.compactBar
+                }
+
+                Battery {
+                    id: batteryModule
+                    compactBar: rootSurface.compactBar
+                }
             }
+        }
+
+        BarPopup {
+            activeModule: rootSurface.activeModule
+            anchorCenterX: rootSurface.activeModuleCenterX
         }
     }
 }

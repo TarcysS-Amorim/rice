@@ -13,7 +13,6 @@ BarModule {
     baseWidth: 210
     expandedWidth: 870
     expandedHeight: 467
-    enableClickToExpand: !isExpanded
 
     property int gap: 8
 
@@ -47,7 +46,7 @@ BarModule {
         Layout.fillWidth: true
         Layout.fillHeight: true
         color: ColorUtils.transparentize(Theme.colors.bgSurface, 0.45)
-        baseRadius: root.radius - root.gap
+        baseRadius: root.popupRadius - root.gap
         border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: Theme.colors.borderFrameDim
     }

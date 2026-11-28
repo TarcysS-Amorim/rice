@@ -14,7 +14,6 @@ BarModule {
     expandedWidth: 290
     expandedHeight: 470
     baseWidth: Theme.sizes.barModuleBaseHeight + 28
-    enableClickToExpand: !isExpanded
 
     component WeatherText: StyledText {
         font.family: Theme.fontFamilies.main
@@ -91,8 +90,8 @@ BarModule {
                 Layout.fillHeight: true
                 Layout.fillWidth: true
 
-                customTopLeftRadius: root.radius - parent.anchors.margins
-                customTopRightRadius: root.radius - parent.anchors.margins
+                customTopLeftRadius: root.popupRadius - parent.anchors.margins
+                customTopRightRadius: root.popupRadius - parent.anchors.margins
                 customBottomLeftRadius: Theme.rounding.unsharpen
                 customBottomRightRadius: Theme.rounding.unsharpen
 
