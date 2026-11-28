@@ -42,6 +42,11 @@ Item {
     property string tooltip: ""
     // Ícone que representa o módulo na fileira de abas do menu do canto.
     property string menuIcon: ""
+    // Gaveta que encosta na borda da tela em vez de parar na margem. É do
+    // menu do canto: ele pertence ao canto, e ali a gaveta continua a faixa
+    // descendo pela lateral. Nos outros a margem é o que deixa claro de qual
+    // ícone a gaveta saiu.
+    property bool flushToEdge: false
 
     // Raio da moldura do popup. Fica aqui porque é o `expandedContent` de cada
     // módulo que precisa dele pra encaixar os cantos do conteúdo interno.

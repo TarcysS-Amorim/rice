@@ -29,8 +29,10 @@ Item {
     // Raio da emenda entre a faixa e o painel. É o mesmo dos cantos da tela:
     // a barra faz a mesma curva pra morrer na borda e pra descer pro menu.
     readonly property real joinRadius: Theme.sizes.barCornerRadius
-    // A emenda mora fora do painel, então a margem precisa caber ela.
-    property real edgeMargin: Math.max(Theme.sizes.barPaddingH, joinRadius)
+    // A emenda mora fora do painel, então a margem precisa caber ela — a não
+    // ser que a gaveta seja de encostar na borda, e aí não há emenda daquele
+    // lado pra caber.
+    readonly property real edgeMargin: root.shown?.flushToEdge ? 0 : Math.max(Theme.sizes.barPaddingH, joinRadius)
     property bool enableAnimation: true
     // Cor da faixa, pras casquinhas que emendam a barra no painel.
     property color joinColor: Theme.colors.bgBase

@@ -207,6 +207,13 @@ Scope {
                 anchors.right: parent.right
                 mirrored: true
                 fillColor: background.color
+                // O menu do canto encosta na borda e passa por cima desta
+                // esquina. Duas camadas de 88% empilhadas deixam o quadradinho
+                // mais escuro que o resto (armadilha 5), e a gaveta já faz o
+                // papel da casquinha enquanto está aberta. A condição olha o
+                // painel, e não o estado do módulo: no fechamento ele deixa de
+                // estar "aberto" 150ms antes de sair da frente.
+                visible: !(barPopup.shown === rightGroup && barPopup.reveal > 0)
             }
         }
 
@@ -317,6 +324,8 @@ Scope {
                 readonly property real popupRadius: Theme.rounding.large
                 readonly property Component expandedContent: cornerMenuComponent
                 readonly property bool isExpanded: GlobalStates.expandedBarModule === name
+                // O único que fica exatamente no canto.
+                readonly property bool flushToEdge: true
 
                 // Mesma regra dos segmentos: com a gaveta aberta o conteúdo
                 // some, e por opacity, pra continuar clicável.
