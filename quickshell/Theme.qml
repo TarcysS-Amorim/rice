@@ -117,10 +117,40 @@ Singleton {
         })
 
     readonly property var sizes: ({
+            // Faixa contínua: a barra inteira tem barHeight e os segmentos
+            // (os grupos com fundo sutil) ficam centrados nela com
+            // barModuleBaseHeight. A folga de cada lado sai da diferença —
+            // medida na referência: barra ~40, segmento ~30, folga ~5.
             barHeight: 40,
-            barModuleBaseHeight: 36,
+            barModuleBaseHeight: 30,
+            // Recuo da faixa até o primeiro e o último segmento.
+            barPaddingH: 10,
+            // Vão entre grupos vizinhos e entre segmentos de um mesmo grupo.
+            barGroupGap: 14,
+            barSegmentGap: 6,
+            // Raio dos cantos côncavos sob as duas pontas da barra.
+            barCornerRadius: 12,
+            // Respiro entre a borda de baixo da barra e o popup do módulo.
+            barPopupGap: 8,
+            // Largura estável da ilha de cotações. Não pode sair do conteúdo:
+            // o bloco central é centrado na tela, e largura que muda a cada
+            // atualização de preço arrastaria o relógio junto.
+            barStocksEntryWidth: 180,
+            barStocksMarqueeWidth: 420,
             notificationPopupWidth: 460,
             notificationPopupHeight: 110
+        })
+
+    // Opacidades da barra. Ficam aqui porque quem decide se a transparência
+    // entra é o GlobalSettings (transparentize/powersaver), lá no consumidor —
+    // o Theme não pode depender dele sem virar dependência circular.
+    readonly property var opacities: ({
+            // Medido na referência: ~0,85 de alfa sobre o wallpaper.
+            barBackground: 0.88,
+            // O fundo do segmento é bem discreto: na referência ele levanta a
+            // luminância da barra em ~5 de 255.
+            barSegment: 0.45,
+            barHover: 0.10
         })
 
     // ADAPTADO: fator global de velocidade das animações, a pedido do usuário —
