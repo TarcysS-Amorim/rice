@@ -235,7 +235,7 @@ Singleton {
 
     Timer {
         interval: 600000
-        running: true
+        running: !GamerMode.active
         repeat: true
         onTriggered: root.todayDate = new Date()
     }
@@ -248,7 +248,7 @@ Singleton {
 
     Process {
         id: daemon
-        running: true
+        running: !GamerMode.active
         stdinEnabled: true
         command: ["python3", FileUtils.trimFileProtocol(Paths.calendarFetcherScript), "--serve"]
         stdout: SplitParser {

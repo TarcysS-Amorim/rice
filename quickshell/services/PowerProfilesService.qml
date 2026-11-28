@@ -39,7 +39,7 @@ Singleton {
 
     Timer {
         interval: 500
-        running: true
+        running: !GamerMode.active
         repeat: false
         onTriggered: root.enableSwitching = true
     }

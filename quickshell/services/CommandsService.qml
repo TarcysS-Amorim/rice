@@ -16,7 +16,7 @@ Singleton {
 
     Process {
         id: processes
-        running: true
+        running: !GamerMode.active
         command: ["python3", Paths.commandsFetcherScript]
         stdout: StdioCollector {
             onStreamFinished: {

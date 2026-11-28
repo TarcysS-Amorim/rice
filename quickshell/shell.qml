@@ -22,6 +22,7 @@ import qs.surfaces.dialog
 import qs.surfaces.alttab
 import qs.surfaces.capture
 import qs.surfaces.desktop
+import qs.surfaces.gamer
 import qs.surfaces.launcher
 import qs.surfaces.notifications
 import qs.surfaces.screensharepicker
@@ -105,37 +106,37 @@ ShellRoot {
 
     LazyLoader {
         id: bar
-        active: GlobalSettings.loadBar
+        active: GlobalSettings.loadBar && !GamerMode.active
         component: Bar {}
     }
 
     LazyLoader {
         id: notifications
-        active: GlobalSettings.loadNotifications
+        active: GlobalSettings.loadNotifications && !GamerMode.active
         component: NotificationPopups {}
     }
 
     LazyLoader {
         id: osd
-        active: GlobalSettings.loadOnScreenDisplay
+        active: GlobalSettings.loadOnScreenDisplay && !GamerMode.active
         component: OnScreenDisplay {}
     }
 
     LazyLoader {
         id: popup
-        active: GlobalSettings.loadPopup
+        active: GlobalSettings.loadPopup && !GamerMode.active
         component: Popup {}
     }
 
     LazyLoader {
         id: launcher
-        active: GlobalSettings.loadLauncher
+        active: GlobalSettings.loadLauncher && !GamerMode.active
         component: Launcher {}
     }
 
     LazyLoader {
         id: monitorLabels
-        active: GlobalSettings.loadLauncher
+        active: GlobalSettings.loadLauncher && !GamerMode.active
         component: MonitorLabelsOverlay {}
     }
 
@@ -147,13 +148,13 @@ ShellRoot {
 
     LazyLoader {
         id: dialog
-        active: GlobalSettings.loadDialog
+        active: GlobalSettings.loadDialog && !GamerMode.active
         component: Dialog {}
     }
 
     LazyLoader {
         id: capture
-        active: GlobalSettings.loadScreenCapture
+        active: GlobalSettings.loadScreenCapture && !GamerMode.active
         component: ScreenCapture {}
     }
 
@@ -183,7 +184,21 @@ ShellRoot {
 
     LazyLoader {
         id: desktop
-        active: GlobalSettings.loadDesktop
+        active: GlobalSettings.loadDesktop && !GamerMode.active
         component: Desktop {}
+    }
+
+    // O que sobra em modo gamer. Fica por último de propósito: é o único
+    // Loader da casa cujo `active` é o modo ligado, não desligado.
+    //
+    // Não entram na regra, e por quê: a tela de bloqueio (travar a máquina em
+    // modo gamer não pode deixar de bloquear), o seletor de compartilhamento
+    // de tela e o polkit (são chamados por portal/daemon, e sumir calado
+    // vira falha sem mensagem) e o alt-tab e o seletor de wallpaper (já são
+    // carregados sob demanda, então custam zero parados).
+    LazyLoader {
+        id: gamer
+        active: GamerMode.active
+        component: GamerSurface {}
     }
 }

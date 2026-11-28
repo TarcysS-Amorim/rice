@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import qs
 
 Singleton {
     id: root
@@ -175,7 +176,7 @@ Singleton {
     Process {
         id: pwDumpProcess
         command: ["sh", "-c", "pw-dump -m | jq -c --unbuffered ."]
-        running: true
+        running: !GamerMode.active
         stdout: SplitParser {
             onRead: data => {
                 try {

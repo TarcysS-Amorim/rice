@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs
 
 Singleton {
     id: root
@@ -64,7 +65,7 @@ Singleton {
     property string gpuTempPath: ""
 
     Process {
-        running: true
+        running: !GamerMode.active
         command: ["sh", "-c", `for d in /sys/class/hwmon/hwmon*; do printf '%s %s\n' "$(cat "$d/name" 2>/dev/null)" "$d"; done`]
         stdout: SplitParser {
             onRead: data => {
@@ -117,7 +118,7 @@ Singleton {
     // Prints one space-separated value every 2s, restarts automatically if it dies
     Process {
         id: cpuFreqProc
-        running: true
+        running: !GamerMode.active
         command: ["sh", "-c", "while true; do awk '{s+=$1;c++} END{printf \"%.0f\\n\",s/c}' /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq; sleep 2; done"]
         stdout: SplitParser {
             onRead: data => {
@@ -134,7 +135,7 @@ Singleton {
     // timeout guards against df hanging on a stalled mount (would freeze updates)
     Process {
         id: dfProc
-        running: true
+        running: !GamerMode.active
         command: ["sh", "-c", "while true; do timeout 5 df -B1 -l --output=source,target,size,used,avail -x tmpfs -x devtmpfs -x efivarfs -x squashfs -x overlay -x iso9660 | tail -n +2; echo '---'; sleep 2; done"]
         stdout: SplitParser {
             onRead: data => {
@@ -156,7 +157,7 @@ Singleton {
     // Watchdog: if no fresh df batch arrived within 10s, restart the process
     Timer {
         interval: 5000
-        running: true
+        running: !GamerMode.active
         repeat: true
         onTriggered: {
             if (root._lastDfUpdate > 0 && Date.now() - root._lastDfUpdate > 10000 && dfProc.running)
@@ -228,7 +229,7 @@ Singleton {
     // poll
     Timer {
         interval: 1000
-        running: true
+        running: !GamerMode.active
         repeat: true
         onTriggered: root._poll()
     }

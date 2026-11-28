@@ -121,6 +121,25 @@ Singleton {
         }
     }
 
+    // Modo gamer. Alvo próprio e nome curto porque isto é chamado por script e
+    // por keybind, não pela interface.
+    IpcHandler {
+        target: "gamermode"
+
+        function on(): void {
+            GamerMode.set(true);
+        }
+        function off(): void {
+            GamerMode.set(false);
+        }
+        function toggle(): void {
+            GamerMode.set(!GamerMode.active);
+        }
+        function status(): string {
+            return GamerMode.active ? "on" : "off";
+        }
+    }
+
     IpcHandler {
         target: "dialog"
 

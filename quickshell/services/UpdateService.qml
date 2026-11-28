@@ -138,7 +138,7 @@ Singleton {
     Timer {
         id: periodicTimer
         interval: 33 * 60 * 1000
-        running: true
+        running: !GamerMode.active
         repeat: true
         onTriggered: root._timedCheck()
     }

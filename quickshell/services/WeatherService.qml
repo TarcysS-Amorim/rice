@@ -12,7 +12,7 @@ Singleton {
 
     Timer {
         interval: 1800000 + 180000  // 30 minutes + 3 minutes
-        running: true
+        running: !GamerMode.active
         repeat: true
         triggeredOnStart: true
         onTriggered: Quickshell.execDetached(["sh", "-c", `${Paths.weatherFetcherScript} --once`])

@@ -144,6 +144,10 @@ Singleton {
             barScreenMenuHeight: 250,
             barCornerMenuWidth: 560,
             barCornerMenuHeight: 660,
+            // Modo gamer: o botão que sobra e o menu dele.
+            gamerButtonSize: 28,
+            gamerMenuWidth: 320,
+            gamerMenuHeight: 440,
             // Quadrado na quina superior direita que abre a gaveta do canto.
             // Pequeno de propósito: os ícones param a barPaddingH da borda, e
             // é a parede da tela que faz o cursor acertar.

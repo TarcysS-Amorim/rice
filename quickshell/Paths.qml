@@ -25,6 +25,13 @@ Singleton {
 
     readonly property string state: local + "/state/bnsplit"
 
+    // Estado do modo gamer. Em $XDG_RUNTIME_DIR de propósito: o modo não
+    // sobrevive a um reboot, e o arquivo é o que faz o shell saber, ao subir
+    // frio, que ele nasceu em modo gamer. Caminho sem "file://" — o FileView
+    // aceita os dois e o trim() vira no-op.
+    readonly property string runtime: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
+    readonly property string gamerModeFile: runtime + "/gamer-mode"
+
     // ADAPTADO: estado da ilha de bolsa. Fica fora do diretório da config de
     // propósito — aqui ela é gravável (symlink pro repo), mas o pedido é que
     // nada escrito em runtime more junto do código.
