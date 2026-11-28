@@ -19,6 +19,7 @@ BarModule {
     enableClickToExpand: false
     baseWidth: Theme.sizes.barModuleBaseHeight
 
+    menuIcon: ColorPickerService.materialSymbol
     tooltip: "Conta-gotas"
 
     /**

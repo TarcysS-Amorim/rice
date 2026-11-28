@@ -24,6 +24,7 @@ BarModule {
     expandedWidth: Theme.sizes.barScreenMenuWidth
     expandedHeight: Theme.sizes.barScreenMenuHeight
 
+    menuIcon: BrightnessService.materialSymbol
     tooltip: BrightnessService.hyprsunsetEnabled ? "Brilho · modo noturno ligado" : "Brilho e modo noturno"
 
     initialContent: Item {

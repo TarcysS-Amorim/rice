@@ -36,6 +36,10 @@ Item {
     property color joinColor: Theme.colors.bgBase
 
     readonly property bool open: activeModule !== null
+    // Quem abre por hover (o menu do canto) precisa saber se o mouse já
+    // chegou na gaveta: é o que decide fechar por inatividade e o que libera
+    // o foco de teclado.
+    readonly property bool panelHovered: panelHover.hovered
 
     // Quanto da gaveta está pra fora: 0 recolhida, 1 aberta.
     //
@@ -123,6 +127,11 @@ Item {
         clip: true
 
         visible: root.reveal > 0
+
+        HoverHandler {
+            id: panelHover
+            acceptedButtons: Qt.NoButton
+        }
 
         Keys.onEscapePressed: GlobalStates.expandedBarModule = ""
 

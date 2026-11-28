@@ -26,6 +26,6 @@ Singleton {
     // lugares e um módulo novo só funcionava se os três fossem lembrados.
     // Fica de fora quem não tem painel (workspaces) e quem tem conteúdo só
     // pro menu do canto (powerProfile, colorPicker).
-    readonly property var barModules: ["resources", "mprisPlayers", "dateTime", "weather", "stocks", "tray", "audio", "screen", "battery"]
+    readonly property var barModules: ["resources", "mprisPlayers", "dateTime", "weather", "stocks", "tray", "audio", "screen", "battery", "cornerMenu"]
     property string currentLauncherPage: ""
 }

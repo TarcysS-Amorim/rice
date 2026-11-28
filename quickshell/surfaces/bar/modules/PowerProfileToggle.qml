@@ -32,6 +32,7 @@ BarModule {
         }
     }
 
+    menuIcon: PowerProfilesService.materialSymbol
     tooltip: profileName
 
     readonly property color accent: {

@@ -22,6 +22,7 @@ BarModule {
     expandedWidth: Theme.sizes.barAudioMenuWidth
     expandedHeight: Theme.sizes.barAudioMenuHeight
 
+    menuIcon: AudioService.materialSymbolSink
     // O nome do dispositivo de saída atual, que é a pergunta que esse ícone
     // costuma responder.
     tooltip: AudioService.sink?.description ?? "Áudio"

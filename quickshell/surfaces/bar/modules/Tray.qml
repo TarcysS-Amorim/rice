@@ -21,6 +21,7 @@ BarModule {
     expandedWidth: Theme.sizes.barTrayMenuWidth
     expandedHeight: Theme.sizes.barTrayMenuHeight
 
+    menuIcon: "widgets"
     tooltip: SystemTray.items.values.length > 0 ? `Bandeja (${SystemTray.items.values.length})` : "Bandeja"
 
     initialContent: Item {

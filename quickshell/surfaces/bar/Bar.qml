@@ -74,6 +74,9 @@ Scope {
                 return colorPickerModule;
             case "battery":
                 return batteryModule;
+            // O menu do canto trata o grupo da direita inteiro como segmento.
+            case "cornerMenu":
+                return rightGroup;
             default:
                 return null;
             }
@@ -114,7 +117,16 @@ Scope {
 
         WlrLayershell.namespace: "quickshell:bar"
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.keyboardFocus: (GlobalStates.expandedBarModule !== "" || PolkitService.active) && rootSurface.screen.name === (Hyprland.focusedMonitor?.name ?? "") ? WlrKeyboardFocus.Exclusive : GlobalSettings.hideTopBar ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+        // O menu do canto abre por hover, então não pode roubar o teclado de
+        // quem está digitando: ele só entra em Exclusive depois que o mouse
+        // chega na gaveta. Travado numa propriedade, e não lido direto do
+        // hover, pra não devolver o foco quando o ponteiro volta pra barra.
+        property bool cornerFocusArmed: false
+        onMaskTargetChanged: cornerFocusArmed = false
+
+        readonly property bool wantsKeyboard: PolkitService.active || (GlobalStates.expandedBarModule !== "" && (!rightGroup.isExpanded || cornerFocusArmed))
+
+        WlrLayershell.keyboardFocus: wantsKeyboard && rootSurface.screen.name === (Hyprland.focusedMonitor?.name ?? "") ? WlrKeyboardFocus.Exclusive : GlobalSettings.hideTopBar ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         mask: Region {
             item: rootSurface.activeModule === null ? rootSurface.activeModule : contentRow
@@ -159,6 +171,14 @@ Scope {
             anchors.topMargin: rootSurface.barOffscreen ? -Theme.sizes.barHeight - 1 : 0
 
             color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, Theme.opacities.barBackground) : Theme.colors.bgBase
+
+            // O caminho do canto até a gaveta passa por cima da faixa: sem
+            // isto o menu fecharia no meio do trajeto.
+            HoverHandler {
+                id: barHover
+                acceptedButtons: Qt.NoButton
+                blocking: false
+            }
 
             Behavior on anchors.topMargin {
                 NumberAnimation {
@@ -280,6 +300,27 @@ Scope {
                 anchors.top: parent.top
                 spacing: Theme.sizes.barSegmentGap
 
+                // O grupo inteiro é o segmento do menu do canto: nome próprio
+                // no expandedBarModule, tamanho de gaveta, conteúdo, e a boca
+                // da gaveta é a largura dele (`width`, que o BarPopup lê).
+                readonly property string name: "cornerMenu"
+                readonly property int expandedWidth: Theme.sizes.barCornerMenuWidth
+                readonly property int expandedHeight: Theme.sizes.barCornerMenuHeight
+                readonly property real popupRadius: Theme.rounding.large
+                readonly property Component expandedContent: cornerMenuComponent
+                readonly property bool isExpanded: GlobalStates.expandedBarModule === name
+
+                // Mesma regra dos segmentos: com a gaveta aberta o conteúdo
+                // some, e por opacity, pra continuar clicável.
+                opacity: isExpanded ? 0 : 1
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.animations.duration.normal
+                        easing.type: Theme.animations.easing.outExpo
+                    }
+                }
+
                 Tray {
                     id: trayModule
                     compactBar: rootSurface.compactBar
@@ -311,9 +352,70 @@ Scope {
                     compactBar: rootSurface.compactBar
                 }
             }
+
+            Component {
+                id: cornerMenuComponent
+
+                CornerMenu {
+                    modules: [trayModule, audioModule, powerProfileModule, screenModule, colorPickerModule]
+                }
+            }
+        }
+
+        // ------------------------------------------------------ canto quente
+        // Só os últimos pixels da quina: os ícones param a barPaddingH da
+        // borda, então não há sobreposição, e é a parede da tela que faz o
+        // cursor acertar um alvo desse tamanho.
+        Item {
+            id: hotCorner
+
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: Theme.sizes.barHotCornerSize
+            height: Theme.sizes.barHotCornerSize
+            // Acima da faixa de revelação do hideTopBar, que cobre o topo
+            // inteiro. As duas não brigam porque nenhuma bloqueia o evento.
+            z: 101
+
+            HoverHandler {
+                id: cornerHover
+                acceptedButtons: Qt.NoButton
+                blocking: false
+                // Em tela cheia a barra já se apaga; com a barra escondida
+                // quem manda no topo é a revealArea.
+                enabled: !rootSurface.compactBar && !rootSurface.barHidden && !GlobalCache.loadLockScreen
+            }
+
+            // O atraso é o que separa "fui pro canto" de "passei por aqui
+            // indo pro botão de fechar da janela".
+            Timer {
+                interval: Theme.delays.hotCornerOpen
+                running: cornerHover.hovered && GlobalStates.expandedBarModule === ""
+                onTriggered: GlobalStates.expandedBarModule = rightGroup.name
+            }
+        }
+
+        // Fecha sozinha quando o mouse abandona o conjunto canto + faixa +
+        // gaveta. As outras gavetas não fazem isso: só esta abre sem clique.
+        Timer {
+            interval: Theme.delays.hotCornerClose
+            running: rightGroup.isExpanded && !barPopup.panelHovered && !barHover.hovered && !cornerHover.hovered
+            onTriggered: if (rightGroup.isExpanded)
+                GlobalStates.expandedBarModule = ""
+        }
+
+        Connections {
+            target: barPopup
+
+            function onPanelHoveredChanged() {
+                if (barPopup.panelHovered && rightGroup.isExpanded)
+                    rootSurface.cornerFocusArmed = true;
+            }
         }
 
         BarPopup {
+            id: barPopup
+
             activeModule: rootSurface.activeModule
             anchorCenterX: rootSurface.activeModuleCenterX
             joinColor: background.color

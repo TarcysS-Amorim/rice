@@ -40,6 +40,8 @@ Item {
 
     // Texto que a barra mostra sob o módulo ao passar o mouse. Vazio, nenhum.
     property string tooltip: ""
+    // Ícone que representa o módulo na fileira de abas do menu do canto.
+    property string menuIcon: ""
 
     // Raio da moldura do popup. Fica aqui porque é o `expandedContent` de cada
     // módulo que precisa dele pra encaixar os cantos do conteúdo interno.
