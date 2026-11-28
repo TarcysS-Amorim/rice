@@ -10,25 +10,52 @@ import "../../../lib/ColorUtils.js" as ColorUtils
 BarModule {
     id: root
     name: "resources"
-    baseWidth: 210
+    baseWidth: 258
     expandedWidth: 870
     expandedHeight: 467
 
     property int gap: 8
 
-    component ResourceItem: Item {
-        Layout.fillHeight: true
-        Layout.fillWidth: true
-        Layout.alignment: Qt.AlignCenter
+    // Um valor do segmento: o ícone dentro do anel de progresso e o número ao
+    // lado, como na referência. O anel usa a mesma escala de cor dos medidores
+    // do painel (normal / atenção / crítico).
+    component ResourceGauge: Row {
+        id: gauge
 
+        property string iconName: ""
+        property real value: 0
         property string text: ""
 
+        readonly property color gaugeColor: value < 0.75 ? Theme.colors.color10 : value < 0.9 ? Theme.colors.warning : Theme.colors.error
+
+        spacing: 6
+
+        CircularProgress {
+            size: Math.round(Theme.sizes.barModuleBaseHeight * 0.66)
+            lineWidth: 2
+            gapAngle: 0
+            value: gauge.value
+            // Em repouso a barra tem que ficar barata: sem animação de arco a
+            // cada amostragem do ResourcesService.
+            enableAnimation: false
+            primaryColor: gauge.gaugeColor
+            secondaryColor: ColorUtils.transparentize(Theme.colors.textPrimary, 0.16)
+            anchors.verticalCenter: parent.verticalCenter
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                iconName: gauge.iconName
+                iconSize: Theme.fontPixelSizes.smaller
+                color: Theme.colors.textPrimary
+            }
+        }
+
         StyledText {
-            anchors.fill: parent
-            text: parent.text
+            text: gauge.text
+            anchors.verticalCenter: parent.verticalCenter
             font.weight: Font.Medium
             font.family: Theme.fontFamilies.main
-            font.pixelSize: Theme.fontPixelSizes.small + 1
+            font.pixelSize: Theme.fontPixelSizes.small
             font.letterSpacing: -0.05
         }
     }
@@ -159,25 +186,27 @@ BarModule {
     }
 
     initialContent: Item {
-        RowLayout {
-            anchors.fill: parent
-            anchors.margins: 1
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
+        Row {
+            anchors.centerIn: parent
+            spacing: 12
 
-            ResourceItem {
+            ResourceGauge {
+                iconName: "memory"
+                value: ResourcesService.cpuUsage
                 text: Math.floor(ResourcesService.cpuUsage * 100) + " %"
             }
-            Separator {
-                Layout.preferredWidth: 3
-            }
-            ResourceItem {
+
+            ResourceGauge {
+                iconName: "device_thermostat"
+                // O anel precisa de 0..1: 100 °C é o fim da escala, que é onde
+                // o vermelho entra de qualquer jeito.
+                value: Math.min(1, Math.max(0, ResourcesService.cpuTempC / 100))
                 text: Math.floor(ResourcesService.cpuTempC) + " °C"
             }
-            Separator {
-                Layout.preferredWidth: 3
-            }
-            ResourceItem {
+
+            ResourceGauge {
+                iconName: "memory_alt"
+                value: ResourcesService.ramUsedPercent
                 text: ResourcesService.ramUsedGiB.toFixed(1) + " GiB"
             }
         }

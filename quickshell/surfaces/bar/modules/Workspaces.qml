@@ -85,7 +85,8 @@ BarModule {
             width: root.workspaceIndicatorWidth
             height: root.workspaceIndicatorWidth
             baseRadius: width / 2
-            color: ColorUtils.transparentize(Theme.colors.color8, 0.60)
+            // O ativo é o único destaque da barra que usa a cor de acento.
+            color: Theme.colors.primary
             x: root.focusIndicatorX
             y: (parent.height - height) / 2
 
