@@ -27,6 +27,8 @@ Item {
     property real anchorCenterX: 0
     property real edgeMargin: Theme.sizes.barPaddingH
     property bool enableAnimation: true
+    // Cor da faixa, pras casquinhas que emendam a barra no painel.
+    property color joinColor: Theme.colors.bgBase
 
     readonly property bool open: activeModule !== null
 
@@ -75,9 +77,13 @@ Item {
 
         baseRadius: root.shown ? root.shown.popupRadius : Theme.rounding.large
 
-        color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
-        border.width: GlobalSettings.enableBorders ? 1 : 0
-        border.color: Theme.colors.borderFrame
+        // Mesma cor e mesma opacidade da faixa: a gaveta é feita do material
+        // da barra, não de um cartão por cima dela. Com alfas diferentes a
+        // emenda do canto aparecia como um arco sobre fundo claro.
+        color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, Theme.opacities.barBackground) : Theme.colors.bgBase
+        // Sem borda: a faixa também não tem, e o fio claro contornando o
+        // painel era a última coisa riscando uma linha entre a barra e o
+        // menu. Quem separa do desktop é a sombra.
         shadow: true
         clip: true
 
@@ -113,5 +119,51 @@ Item {
                 sourceComponent: root.shown ? root.shown.expandedContent : null
             }
         }
+    }
+
+    // A emenda. O canto arredondado de cima abre um vão em L entre a borda da
+    // faixa e a curva do painel; sem nada ali aparece o desktop, e é esse
+    // pedaço claro que corta a barra do menu ao meio. Preenchido com a cor da
+    // faixa, o mesmo canto passa a ler como uma superfície só descendo pro
+    // painel.
+    //
+    // É a peça dos cantos da tela de cabeça pra dentro: lá a casquinha sobra
+    // pra fora da barra, aqui ela sobra pra dentro do vão.
+    //
+    // A altura acompanha a gaveta (e é cortada pelo clip) pra casquinha não
+    // aparecer inteira enquanto o painel ainda tem 3 px de altura.
+    component Join: Item {
+        required property bool atRight
+
+        // A casquinha é desenhada um pouco maior que o canto, de forma que o
+        // arco dela caia PRA DENTRO do painel em vez de encostar no arco dele.
+        // Duas bordas suavizadas encostando deixam uma fresta semitransparente
+        // — e era por essa fresta que o desktop aparecia como um fio claro
+        // contornando o canto. Invadindo, a sobra fica cor da faixa sobre cor
+        // da faixa, invisível.
+        readonly property real size: panel.radius + 4
+
+        x: atRight ? panel.x + panel.width - width : panel.x
+        y: panel.y
+        width: size
+        height: Math.min(size, panel.height)
+        clip: true
+        visible: panel.visible
+
+        BarCorner {
+            width: parent.size
+            height: parent.size
+            cornerRadius: parent.size
+            fillColor: root.joinColor
+            mirrored: parent.atRight
+        }
+    }
+
+    Join {
+        atRight: false
+    }
+
+    Join {
+        atRight: true
     }
 }

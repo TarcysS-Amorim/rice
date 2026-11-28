@@ -259,6 +259,7 @@ Scope {
         BarPopup {
             activeModule: rootSurface.activeModule
             anchorCenterX: rootSurface.activeModuleCenterX
+            joinColor: background.color
         }
     }
 }
