@@ -1095,6 +1095,30 @@ e não pode crescer sem empurrar os vizinhos, então o painel saiu de dentro do 
 módulo ativo e ancora na borda de baixo da faixa, centrado nele. Funciona porque `Component` captura
 o escopo onde foi declarado — o conteúdo continua enxergando o `root` do módulo instanciado lá.
 
+**A abertura é uma gaveta.** O painel encosta na faixa (topo reto, cantos de baixo arredondados) e
+sai da boca do segmento clicado: largura e altura crescem juntas, comandadas por um escalar só
+(`reveal`), do tamanho do segmento até o tamanho cheio, centradas no módulo. Medido na abertura do
+clima: 58x0 → 152x190 → 266x421 → 290x470, com o centro parado em 2089 o tempo todo. O segmento some
+por inteiro enquanto isso — conteúdo com `opacity` (não `visible`, senão os módulos que tratam o
+próprio clique parariam de fechar pelo mesmo lugar que abriram) e fundo junto.
+
+Quatro coisas aí custaram iteração e é melhor não desfazer:
+
+- **Um escalar só comanda os dois eixos.** Além de largura e altura nunca saírem de passo, a
+  geometria fica certa qualquer que seja a ordem em que o `shown` e o `open` chegam — se o `open`
+  vier primeiro, o `reveal` começa a andar com tamanho zero e não se vê nada até o módulo chegar.
+- **Nada anima no `x`.** Um `Behavior on x` pegava a primeira colocação e arrastava o painel da
+  posição antiga até a âncora nova, atravessando a tela. Seguir o módulo com ele aberto continua
+  suave de graça: quem move a âncora é a largura do módulo, que já é animada.
+- **O conteúdo fica centrado na largura animada**, não encostado à esquerda, senão escorrega pro
+  lado junto com a borda enquanto o painel abre. Em tamanho cheio e preso no topo: quem revela é o
+  corte, e seguir a altura faria os layouts de dentro recalcularem a cada quadro.
+- **A emenda com a faixa (`BarCorner` invertido) mora FORA do painel, encostada nele.** Por cima ela
+  somava opacidade com o painel e deixava um crescente escuro no canto — e era geometria inútil:
+  casquinha preenchendo o vão mais canto arredondado, na mesma cor, dão o canto quadrado. Fora, as
+  arestas são retas em coordenada inteira, que não têm suavização pra deixar fresta (duas bordas
+  suavizadas encostando deixam uma, e o desktop aparecia por ela como um fio claro).
+
 O centro do módulo ativo é calculado com a cadeia explícita (`contentRow.x + grupo.x + módulo.x`) e
 **não** com `mapToItem`: `mapToItem` não é property e não reavaliaria o binding quando um vizinho
 muda de largura e empurra o módulo — o que acontece toda vez que a mídia vira visualizer.

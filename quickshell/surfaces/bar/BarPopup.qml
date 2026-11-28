@@ -36,6 +36,28 @@ Item {
 
     readonly property bool open: activeModule !== null
 
+    // Quanto da gaveta está pra fora: 0 recolhida, 1 aberta.
+    //
+    // Um escalar só pros dois eixos, e não um Behavior em cada um, por dois
+    // motivos: largura e altura nunca saem de passo, e a geometria fica certa
+    // qualquer que seja a ordem em que o `shown` e o `open` chegam — se o
+    // `open` vier primeiro, o `reveal` começa a andar com tamanho zero e não
+    // se vê nada até o módulo chegar.
+    property real reveal: root.open ? 1 : 0
+
+    Behavior on reveal {
+        enabled: root.enableAnimation
+        NumberAnimation {
+            duration: Theme.animations.duration.verySlow
+            easing.type: Theme.animations.easing.outExpo
+        }
+    }
+
+    // Recolhida de vez, o conteúdo morre junto (e com ele os timers e
+    // gráficos de dentro).
+    onRevealChanged: if (reveal === 0 && !root.open)
+        root.shown = null;
+
     // Segura o módulo (e a posição dele) enquanto a animação de fechar corre,
     // senão o conteúdo sumiria no primeiro frame e o painel escorregaria pro
     // canto da tela no meio do fade.
@@ -61,10 +83,14 @@ Item {
         id: panel
 
         readonly property real fullHeight: root.shown ? root.shown.expandedHeight : 0
+        readonly property real fullWidth: root.shown ? root.shown.expandedWidth : 0
+        // A boca: a largura do próprio segmento clicado. A gaveta sai dali e
+        // só então se abre — é o que faz a faixa parecer esticar pra mostrar o
+        // menu, em vez de o painel surgir já com a largura toda.
+        readonly property real mouthWidth: root.shown ? root.shown.width : 0
 
-        width: root.shown ? root.shown.expandedWidth : 0
-        // A altura é a própria animação de abrir e fechar.
-        height: root.open ? fullHeight : 0
+        width: mouthWidth + (fullWidth - mouthWidth) * root.reveal
+        height: fullHeight * root.reveal
 
         // Sem animação nenhuma no x: a gaveta nasce já no lugar e só desce.
         // Animar aqui fazia o painel atravessar a tela ao abrir — recolhido a
@@ -95,30 +121,22 @@ Item {
         shadow: true
         clip: true
 
-        visible: height > 0
-
-        // O conteúdo só existe enquanto o painel existe: recolhido, o Loader
-        // zera e os timers/gráficos de dentro morrem junto.
-        onHeightChanged: if (height === 0 && !root.open) {
-            root.shown = null;
-        }
-
-        Behavior on height {
-            enabled: root.enableAnimation
-            NumberAnimation {
-                duration: Theme.animations.duration.slower
-                easing.type: Theme.animations.easing.outExpo
-            }
-        }
+        visible: root.reveal > 0
 
         Keys.onEscapePressed: GlobalStates.expandedBarModule = ""
 
         // O conteúdo fica em tamanho cheio, preso no topo: quem revela é o
         // corte do painel. Se ele seguisse a altura animada, os layouts de
         // dentro recalculariam a cada frame e o painel abriria espremendo.
+        //
+        // Na horizontal ele fica centrado na largura animada, não encostado à
+        // esquerda: assim é descoberto do meio pros lados e o centro dele fica
+        // parado na tela enquanto o painel abre. Preso à esquerda, escorregaria
+        // pro lado junto com a borda do painel.
         Item {
-            width: panel.width
+            width: panel.fullWidth
             height: panel.fullHeight
+            x: Math.round((panel.width - width) / 2)
 
             Loader {
                 anchors.fill: parent
