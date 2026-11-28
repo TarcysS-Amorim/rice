@@ -12,6 +12,11 @@ hl.config({
 		close_special_on_empty = true,
 		on_focus_under_fullscreen = true,
 		render_unfocused_fps = 1,
+
+		-- 2 = VRR só em tela cheia. Fora dela o shell redesenha pouco e taxa
+		-- variável no desktop pisca em painel VA. Se o monitor não suportar, o
+		-- Hyprland simplesmente não engata.
+		vrr = 2,
 		session_lock_xray = true,
 
 		-- Rede de segurança pra Fase 6: se o LockService do Quickshell morrer com a

@@ -100,3 +100,26 @@ hl.window_rule({
 	rounding = 0,
 	border_size = 0,
 })
+
+-- ========================================
+--                 JOGOS
+-- ========================================
+-- O `general:allow_tearing = true` é só a permissão: sem uma regra
+-- `immediate`, janela nenhuma chega a rasgar. Tearing num jogo é a troca de
+-- um frame inteiro de latência por uma linha de corte — numa iGPU, onde o
+-- frame custa caro, vale a pena.
+--
+-- `steam_app_.*` pega qualquer jogo lançado pelo Steam; o gamescope é
+-- separado porque ele aparece com classe própria.
+hl.window_rule({
+	match = { class = "^(steam_app_.*|gamescope)$" },
+	immediate = true,
+})
+
+-- Jogo não precisa do redesenho em segundo plano nem de arredondamento, e os
+-- dois custam na iGPU.
+hl.window_rule({
+	match = { class = "^(steam_app_.*|gamescope)$" },
+	rounding = 0,
+	no_anim = true,
+})

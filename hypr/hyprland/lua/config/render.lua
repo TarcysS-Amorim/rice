@@ -5,6 +5,10 @@
 hl.config({
 	render = {
 		cm_enabled = false,
-		direct_scanout = true, -- In case of glitches in fullscreen, remove this guy
+		-- 2 = agressivo: entrega o buffer do cliente direto pro display também
+		-- quando ele não é o único na tela. É o que o modo gamer vai aproveitar
+		-- depois de descarregar as superfícies do shell. Se der glitch em tela
+		-- cheia, volte pra 1.
+		direct_scanout = 2,
 	},
 })

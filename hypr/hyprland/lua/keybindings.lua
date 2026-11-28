@@ -59,6 +59,19 @@ hl.bind("SUPER + U", hl.dsp.global("quickshell:launcher-unsplash"), { descriptio
 hl.bind("SUPER + A", hl.dsp.global("quickshell:launcher-wallhaven"), { description = "Wallhaven" })
 hl.bind("SUPER + CONTROL + W", hl.dsp.exec_cmd("$BN_SCRIPTS/select-wallpaper --random"), { description = "Random wallpaper" })
 hl.bind("SUPER + CONTROL + R", hl.dsp.exec_cmd("$BN_SCRIPTS/qs-nothp kill; $BN_SCRIPTS/qs-nothp"), { description = "Restart Quickshell" })
+
+-- ---- MODO GAMER ----
+-- O toggle é um bind comum: pra ligar o modo você ainda está fora do jogo.
+hl.bind("SUPER + F12", hl.dsp.exec_cmd("gamer-mode toggle"), { description = "Toggle gamer mode" })
+
+-- O killswitch precisa do `dont_inhibit` (o `bindp` do hyprlang): com o jogo
+-- segurando o teclado pelo protocolo de inibição de atalhos, um bind normal
+-- nunca chega ao compositor — e é justamente aí que se precisa deste.
+hl.bind("SUPER + CONTROL + ESCAPE", hl.dsp.exec_cmd("gamer-mode kill"), {
+	description = "Gamer mode killswitch",
+	dont_inhibit = true,
+	locked = true,
+})
 hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:bar-resources"), { description = "Toggle bar resources module" })
 hl.bind("SUPER + SHIFT + P", hl.dsp.global("quickshell:bar-mpris"), { description = "Toggle bar media module" })
 hl.bind("SUPER + SHIFT + D", hl.dsp.global("quickshell:bar-datetime"), { description = "Toggle bar date/time module" })
