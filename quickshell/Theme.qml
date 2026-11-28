@@ -135,8 +135,30 @@ Singleton {
             // atualização de preço arrastaria o relógio junto.
             barStocksEntryWidth: 180,
             barStocksMarqueeWidth: 420,
+            // Tamanho das gavetas do grupo da direita.
+            barTrayMenuWidth: 460,
+            barTrayMenuHeight: 420,
+            barAudioMenuWidth: 460,
+            barAudioMenuHeight: 520,
+            barScreenMenuWidth: 400,
+            barScreenMenuHeight: 250,
+            barCornerMenuWidth: 560,
+            barCornerMenuHeight: 660,
+            // Quadrado na quina superior direita que abre a gaveta do canto.
+            // Pequeno de propósito: os ícones param a barPaddingH da borda, e
+            // é a parede da tela que faz o cursor acertar.
+            barHotCornerSize: 8,
             notificationPopupWidth: 460,
             notificationPopupHeight: 110
+        })
+
+    // Tempos que NÃO são animação, então não entram no animationSpeed: atraso
+    // pra abrir no canto quente (curto demais e abre quando o mouse só passa)
+    // e tolerância pra fechar ao sair (curta demais e fecha no meio do
+    // caminho entre a gaveta e um submenu).
+    readonly property var delays: ({
+            hotCornerOpen: 200,
+            hotCornerClose: 400
         })
 
     // Opacidades da barra. Ficam aqui porque quem decide se a transparência
