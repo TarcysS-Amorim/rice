@@ -101,7 +101,7 @@ Singleton {
         target: "bar"
 
         function toggleModule(name: string): void {
-            const modules = ["resources", "mprisPlayers", "dateTime", "weather", "stocks", "controlCenter", "battery"];
+            const modules = GlobalStates.barModules;
             if (!modules.includes(name))
                 return;
             if (name !== GlobalStates.expandedBarModule)
@@ -110,7 +110,7 @@ Singleton {
                 GlobalStates.expandedBarModule = "";
         }
         function openModule(name: string): void {
-            const modules = ["resources", "mprisPlayers", "dateTime", "weather", "stocks", "controlCenter", "battery"];
+            const modules = GlobalStates.barModules;
             if (!modules.includes(name))
                 return;
             if (name !== GlobalStates.expandedBarModule)

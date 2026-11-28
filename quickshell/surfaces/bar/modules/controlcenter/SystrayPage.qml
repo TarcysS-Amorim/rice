@@ -119,13 +119,23 @@ ControlCenterPage {
                             useColor: false
                         }
 
+                        // Esquerdo ativa o app (e fecha a gaveta, porque a
+                        // janela que subiu é que interessa agora); direito
+                        // seleciona, que é o que faz o menu do app aparecer ao
+                        // lado. App que só tem menu ignora a distinção.
                         MouseArea {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (root.selectedItem !== iconDelegate.modelData)
-                                    root.selectedItem = iconDelegate.modelData;
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: mouse => {
+                                const item = iconDelegate.modelData;
+                                if (mouse.button === Qt.LeftButton && !item.onlyMenu) {
+                                    item.activate();
+                                    GlobalStates.expandedBarModule = "";
+                                } else if (root.selectedItem !== item) {
+                                    root.selectedItem = item;
+                                }
                             }
                             onEntered: iconDelegate.isHovered = true
                             onExited: iconDelegate.isHovered = false

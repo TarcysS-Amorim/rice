@@ -43,7 +43,7 @@ Singleton {
     function toggleBarModule(name: string): void {
         if (root.isLocked())
             return;
-        const modules = ["resources", "mprisPlayers", "dateTime", "weather", "stocks", "controlCenter", "battery"];
+        const modules = GlobalStates.barModules;
         if (!modules.includes(name))
             return;
         if (name !== GlobalStates.expandedBarModule)

@@ -38,6 +38,9 @@ Item {
     property Component initialContent: null
     property Component expandedContent: null
 
+    // Texto que a barra mostra sob o módulo ao passar o mouse. Vazio, nenhum.
+    property string tooltip: ""
+
     // Raio da moldura do popup. Fica aqui porque é o `expandedContent` de cada
     // módulo que precisa dele pra encaixar os cantos do conteúdo interno.
     readonly property real popupRadius: Theme.rounding.large
@@ -45,6 +48,18 @@ Item {
     readonly property bool isExpanded: GlobalStates.expandedBarModule === root.name && !GlobalCache.loadLockScreen
 
     signal rightButtonClicked
+
+    // O aviso sai do `isHovered`, e não da MouseArea daqui, porque vários
+    // módulos tratam o próprio hover lá dentro (o botão de mídia, o de
+    // desempenho) e mesmo assim precisam de tooltip.
+    onIsHoveredChanged: {
+        if (root.tooltip === "")
+            return;
+        if (root.isHovered)
+            GlobalStates.hoveredBarModule = root.name;
+        else if (GlobalStates.hoveredBarModule === root.name)
+            GlobalStates.hoveredBarModule = "";
+    }
 
     implicitWidth: baseWidth
     implicitHeight: Theme.sizes.barModuleBaseHeight
