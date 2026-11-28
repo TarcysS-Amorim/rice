@@ -1106,9 +1106,13 @@ módulos — clicar no segmento de novo agora fecha o popup.
 **A ilha de cotações ganhou largura estável** (`barStocksEntryWidth`/`barStocksMarqueeWidth`): ela
 está no bloco central, e largura vinda do conteúdo arrastaria o relógio a cada atualização de preço.
 
-**Não verificado**: o realce de hover do segmento. Mesma limitação já registrada no carrossel —
-`hyprctl dispatch movecursor` teleporta o cursor sem gerar evento de ponteiro (confirmado de novo
-por teste diferencial: a luminância do segmento sob o cursor ficou idêntica à de sem cursor). E o
-módulo de mídia com algo tocando: não há `mpv`/`playerctl` nesta máquina pra provocar um player, e
-instalar dispara rebuild do sistema. O visualizer do cava foi visto desenhando na faixa nova durante
-os testes; falta o usuário confirmar a transição e o clique direito com mídia tocando.
+**Checklist fechado.** Os popups (ações, recursos, relógio, clima, centro de controle com tray)
+foram conferidos por IPC + print, e o log ficou sem erros.
+
+Dois itens não dava pra testar daqui e o usuário confirmou na mão, os dois funcionando: o realce de
+hover do segmento e o módulo de mídia com algo tocando (visualizer, transição e clique direito).
+
+Por que não dava: `hyprctl dispatch movecursor` teleporta o cursor **sem gerar evento de ponteiro**
+pra superfície — a mesma limitação já registrada no carrossel, confirmada de novo aqui por teste
+diferencial (a luminância do segmento sob o cursor ficou idêntica à de sem cursor). E não há
+`mpv`/`playerctl` nesta máquina pra provocar um player; instalar dispararia rebuild do sistema.
