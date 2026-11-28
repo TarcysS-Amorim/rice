@@ -96,6 +96,10 @@ let
 
   bnchroma = pkgs.callPackage ./pkgs/bnchroma.nix { };
   bnclip = pkgs.callPackage ./pkgs/bnclip.nix { };
+
+  # Modo gamer. Precisa do quickshell (pelo `qs ipc`) e do caminho do repo
+  # (pelos scripts auxiliares que ele religa).
+  gamer-mode = pkgs.callPackage ./pkgs/gamer-mode.nix { inherit quickshell repo; };
 in
 {
   # ==========================================================================
@@ -119,7 +123,21 @@ in
   # ddcutil (brilho de monitor externo pelo OSD). Precisa do barramento I²C
   # e do usuário no grupo i2c.
   hardware.i2c.enable = true;
-  users.users.${usuario}.extraGroups = [ "i2c" ];
+  users.users.${usuario}.extraGroups = [ "i2c" "gamemode" ];
+
+  # ==========================================================================
+  # Modo gamer
+  # ==========================================================================
+  # O programs.gamemode e o programs.gamescope já vêm do /etc/nixos/hyprland.nix,
+  # com renice, amd_performance_level e gpu_device (a iGPU é card1) ajustados.
+  # O que falta é o gancho: quando o gamemoded entra, o modo gamer entra junto.
+  #
+  # Caminho absoluto do store de propósito — o gamemoded não enxerga o PATH da
+  # sessão, então `gamer-mode` solto aqui não resolveria.
+  programs.gamemode.settings.custom = {
+    start = "${gamer-mode}/bin/gamer-mode on";
+    end = "${gamer-mode}/bin/gamer-mode off";
+  };
 
   # ==========================================================================
   # Variáveis de sessão
@@ -161,7 +179,11 @@ in
     python
     bnchroma
     bnclip
+    gamer-mode
   ] ++ (with pkgs; [
+    # --- jogos ---
+    amdgpu_top            # uso de GPU por processo, pra medir os dois modos
+
     # --- wallpaper e cor ---
     awww                  # ex-swww; o upstream usa `awww img --transition-type none`
 
