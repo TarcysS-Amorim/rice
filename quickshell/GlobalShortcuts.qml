@@ -157,10 +157,13 @@ Singleton {
         description: "Toggle bar weather module"
         onPressed: root.toggleBarModule("weather")
     }
+    // O nome global continua "bar-controlcenter" de propósito: é o que o
+    // keybindings.lua do Hyprland já dispara (SUPER+SHIFT+C). Renomear exigiria
+    // recarregar o Hyprland pra não quebrar a tecla.
     QsShortcut {
         name: "bar-controlcenter"
-        description: "Toggle bar control center module"
-        onPressed: root.toggleBarModule("controlCenter")
+        description: "Toggle bar corner menu"
+        onPressed: root.toggleBarModule("cornerMenu")
     }
     QsShortcut {
         name: "bar-battery"

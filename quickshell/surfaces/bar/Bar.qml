@@ -122,9 +122,17 @@ Scope {
         // chega na gaveta. Travado numa propriedade, e não lido direto do
         // hover, pra não devolver o foco quando o ponteiro volta pra barra.
         property bool cornerFocusArmed: false
-        onMaskTargetChanged: cornerFocusArmed = false
+        // Adiar o foco só vale pro menu aberto por hover. Aberto pelo atalho
+        // ou pelo IPC ele precisa do teclado na hora, senão o Esc não fecha.
+        property bool cornerOpenedByHover: false
 
-        readonly property bool wantsKeyboard: PolkitService.active || (GlobalStates.expandedBarModule !== "" && (!rightGroup.isExpanded || cornerFocusArmed))
+        onMaskTargetChanged: {
+            cornerFocusArmed = false;
+            if (maskTarget !== rightGroup.name)
+                cornerOpenedByHover = false;
+        }
+
+        readonly property bool wantsKeyboard: PolkitService.active || (GlobalStates.expandedBarModule !== "" && (!rightGroup.isExpanded || !cornerOpenedByHover || cornerFocusArmed))
 
         WlrLayershell.keyboardFocus: wantsKeyboard && rootSurface.screen.name === (Hyprland.focusedMonitor?.name ?? "") ? WlrKeyboardFocus.Exclusive : GlobalSettings.hideTopBar ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
@@ -391,7 +399,11 @@ Scope {
             Timer {
                 interval: Theme.delays.hotCornerOpen
                 running: cornerHover.hovered && GlobalStates.expandedBarModule === ""
-                onTriggered: GlobalStates.expandedBarModule = rightGroup.name
+                onTriggered: {
+                    // Marca antes de abrir: o onMaskTargetChanged lê isto.
+                    rootSurface.cornerOpenedByHover = true;
+                    GlobalStates.expandedBarModule = rightGroup.name;
+                }
             }
         }
 

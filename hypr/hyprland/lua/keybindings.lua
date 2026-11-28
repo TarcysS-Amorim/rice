@@ -63,7 +63,7 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.global("quickshell:bar-resources"), { descri
 hl.bind("SUPER + SHIFT + P", hl.dsp.global("quickshell:bar-mpris"), { description = "Toggle bar media module" })
 hl.bind("SUPER + SHIFT + D", hl.dsp.global("quickshell:bar-datetime"), { description = "Toggle bar date/time module" })
 hl.bind("SUPER + SHIFT + W", hl.dsp.global("quickshell:bar-weather"), { description = "Toggle bar weather module" })
-hl.bind("SUPER + SHIFT + C", hl.dsp.global("quickshell:bar-controlcenter"), { description = "Toggle bar control center module" })
+hl.bind("SUPER + SHIFT + C", hl.dsp.global("quickshell:bar-controlcenter"), { description = "Toggle bar corner menu" })
 hl.bind("SUPER + SHIFT + B", hl.dsp.global("quickshell:bar-battery"), { description = "Toggle bar battery module" })
 -- ADAPTADO: o tradutor do upstream roda um LibreTranslate em venv, fora do
 -- escopo deste port.
