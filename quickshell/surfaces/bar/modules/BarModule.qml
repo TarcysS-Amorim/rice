@@ -66,9 +66,14 @@ Item {
         baseRadius: height / 2
         clip: true
 
-        // Em tela cheia (compactBar) os segmentos somem e sobra só a faixa,
-        // que é o que o modo compacto sempre fez.
-        readonly property bool hasBackground: root.showSegment && !root.compactBar
+        // Com o painel aberto o segmento some por inteiro — fundo junto com
+        // conteúdo — pra não sobrar uma pílula vazia disputando atenção com a
+        // gaveta. A largura fica: o módulo continua ocupando o lugar dele, e
+        // os vizinhos não andam.
+        //
+        // Em tela cheia (compactBar) os segmentos também somem e sobra só a
+        // faixa, que é o que o modo compacto sempre fez.
+        readonly property bool hasBackground: root.showSegment && !root.compactBar && !root.isExpanded
         readonly property color segmentColor: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgSurface, Theme.opacities.barSegment) : Theme.colors.bgSurface
 
         color: hasBackground ? segmentColor : "transparent"
@@ -81,14 +86,13 @@ Item {
             }
         }
 
-        // Hover (e módulo com o popup aberto) levantam o fundo um pouco. Fica
-        // numa camada própria pra somar ao fundo do segmento em vez de
-        // substituí-lo.
+        // O hover levanta o fundo um pouco. Fica numa camada própria pra somar
+        // ao fundo do segmento em vez de substituí-lo.
         Rectangle {
             anchors.fill: parent
             radius: segment.radius
             color: ColorUtils.transparentize(Theme.colors.textBright, Theme.opacities.barHover)
-            opacity: segment.hasBackground && (root.isHovered || root.isExpanded) ? 1 : 0
+            opacity: segment.hasBackground && root.isHovered ? 1 : 0
 
             Behavior on opacity {
                 enabled: root.enableAnimation
