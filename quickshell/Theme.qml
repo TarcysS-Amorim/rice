@@ -130,8 +130,6 @@ Singleton {
             barSegmentGap: 6,
             // Raio dos cantos côncavos sob as duas pontas da barra.
             barCornerRadius: 12,
-            // Respiro entre a borda de baixo da barra e o popup do módulo.
-            barPopupGap: 8,
             // Largura estável da ilha de cotações. Não pode sair do conteúdo:
             // o bloco central é centrado na tela, e largura que muda a cada
             // atualização de preço arrastaria o relógio junto.

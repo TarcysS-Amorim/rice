@@ -6,13 +6,16 @@ import qs.components
 import "../../lib/ColorUtils.js" as ColorUtils
 
 /**
- * O painel de um módulo da barra, ancorado na borda de baixo da faixa e
- * centrado no módulo que o abriu.
+ * O painel de um módulo da barra: uma gaveta que sai da faixa, colada na borda
+ * de baixo dela e centrada no módulo que a abriu.
  *
  * É um só pra barra inteira: ele lê `expandedContent`, `expandedWidth` e
  * `expandedHeight` do módulo ativo. Antes cada ilha virava o próprio painel
  * crescendo; numa faixa contínua o segmento não pode crescer sem empurrar os
  * vizinhos, então o painel saiu de dentro do módulo e veio pra cá.
+ *
+ * A abertura é só a altura desenrolando a partir da barra, com o conteúdo
+ * parado em tamanho cheio por baixo do corte — o painel revela, não espreme.
  */
 Item {
     id: root
@@ -45,40 +48,39 @@ Item {
     StyledClippingRectangle {
         id: panel
 
+        readonly property real fullHeight: root.shown ? root.shown.expandedHeight : 0
+
         width: root.shown ? root.shown.expandedWidth : 0
-        height: root.shown ? root.shown.expandedHeight : 0
+        // A altura é a própria animação de abrir e fechar.
+        height: root.open ? fullHeight : 0
 
         x: Math.round(Math.max(root.edgeMargin, Math.min(root.shownCenterX - (width / 2), root.width - width - root.edgeMargin)))
-        y: Theme.sizes.barHeight + Theme.sizes.barPopupGap - (root.open ? 0 : 10)
+        // Colado na faixa, sem respiro: a gaveta é um prolongamento da barra.
+        y: Theme.sizes.barHeight
 
+        // Em cima o painel encosta na barra, então lá não tem canto.
         baseRadius: root.shown ? root.shown.popupRadius : Theme.rounding.large
+        baseTopLeftRadius: 0
+        baseTopRightRadius: 0
+
         color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
         border.width: GlobalSettings.enableBorders ? 1 : 0
         border.color: Theme.colors.borderFrame
         shadow: true
         clip: true
 
-        opacity: root.open ? 1 : 0
-        visible: opacity > 0
+        visible: height > 0
 
-        // O conteúdo só existe enquanto o painel existe: fechado, o Loader
+        // O conteúdo só existe enquanto o painel existe: recolhido, o Loader
         // zera e os timers/gráficos de dentro morrem junto.
-        onOpacityChanged: if (opacity === 0 && !root.open) {
+        onHeightChanged: if (height === 0 && !root.open) {
             root.shown = null;
         }
 
-        Behavior on opacity {
+        Behavior on height {
             enabled: root.enableAnimation
             NumberAnimation {
-                duration: Theme.animations.duration.standard
-                easing.type: Theme.animations.easing.outExpo
-            }
-        }
-
-        Behavior on y {
-            enabled: root.enableAnimation
-            NumberAnimation {
-                duration: Theme.animations.duration.standard
+                duration: Theme.animations.duration.slower
                 easing.type: Theme.animations.easing.outExpo
             }
         }
@@ -93,11 +95,19 @@ Item {
 
         Keys.onEscapePressed: GlobalStates.expandedBarModule = ""
 
-        Loader {
-            anchors.fill: parent
-            active: root.shown !== null
-            focus: true
-            sourceComponent: root.shown ? root.shown.expandedContent : null
+        // O conteúdo fica em tamanho cheio, preso no topo: quem revela é o
+        // corte do painel. Se ele seguisse a altura animada, os layouts de
+        // dentro recalculariam a cada frame e o painel abriria espremendo.
+        Item {
+            width: panel.width
+            height: panel.fullHeight
+
+            Loader {
+                anchors.fill: parent
+                active: root.shown !== null
+                focus: true
+                sourceComponent: root.shown ? root.shown.expandedContent : null
+            }
         }
     }
 }
