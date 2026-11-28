@@ -83,11 +83,6 @@ Item {
 
     property int currentIndex: 0
 
-    // Aba que some (a gravação acaba) não pode deixar a página pendurada num
-    // índice que não existe mais.
-    onEntriesChanged: if (currentIndex >= entries.length)
-        currentIndex = 0;
-
     readonly property var currentEntry: entries[currentIndex] ?? null
 
     Component {

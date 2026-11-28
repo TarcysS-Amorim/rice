@@ -5,6 +5,7 @@ import Quickshell.Services.UPower
 import qs
 import qs.services
 import qs.components
+import "../../../lib/ColorUtils.js" as ColorUtils
 
 BarModule {
     id: root
@@ -21,16 +22,7 @@ BarModule {
     // Equilíbrio, como já era.
     readonly property var profiles: [PowerProfile.Performance, PowerProfile.Balanced, PowerProfile.PowerSaver]
 
-    readonly property string profileName: {
-        switch (PowerProfiles.profile) {
-        case PowerProfile.PowerSaver:
-            return "Economia";
-        case PowerProfile.Performance:
-            return "Desempenho";
-        default:
-            return "Equilíbrio";
-        }
-    }
+    readonly property string profileName: root.nameFor(PowerProfiles.profile)
 
     menuIcon: PowerProfilesService.materialSymbol
     tooltip: profileName
@@ -43,6 +35,39 @@ BarModule {
             return Theme.colors.warning;
         default:
             return Theme.colors.textBright;
+        }
+    }
+
+    function nameFor(profile) {
+        switch (profile) {
+        case PowerProfile.PowerSaver:
+            return "Economia";
+        case PowerProfile.Performance:
+            return "Desempenho";
+        default:
+            return "Equilíbrio";
+        }
+    }
+
+    function descriptionFor(profile) {
+        switch (profile) {
+        case PowerProfile.PowerSaver:
+            return "Menos frequência e menos consumo";
+        case PowerProfile.Performance:
+            return "Frequência máxima, o jogo manda";
+        default:
+            return "O padrão do sistema";
+        }
+    }
+
+    function iconFor(profile) {
+        switch (profile) {
+        case PowerProfile.PowerSaver:
+            return "eco";
+        case PowerProfile.Performance:
+            return "electric_bolt";
+        default:
+            return "balance";
         }
     }
 
@@ -108,6 +133,92 @@ BarModule {
             }
 
             onWheel: wheel => root.cycle(wheel.angleDelta.y > 0 ? 1 : -1)
+        }
+    }
+
+    // Sem gaveta própria (o clique na faixa cicla), mas com conteúdo: é o que
+    // o menu do canto monta na aba de desempenho. Lá a escolha é direta, que
+    // é o que se quer de um painel — ciclar às cegas é gesto de ícone.
+    expandedContent: Item {
+        Column {
+            anchors.fill: parent
+            anchors.margins: Theme.sizes.barSegmentGap
+            spacing: Theme.sizes.barSegmentGap
+
+            Repeater {
+                model: root.profiles
+
+                delegate: StyledRectangle {
+                    id: option
+
+                    required property var modelData
+                    property bool isHovered: false
+
+                    readonly property bool isCurrent: PowerProfiles.profile === option.modelData
+
+                    width: parent.width
+                    height: 64
+                    baseRadius: Theme.rounding.large
+
+                    color: isCurrent ? ColorUtils.transparentize(Theme.colors.primary, 0.85) : (isHovered ? ColorUtils.transparentize(Theme.colors.textBright, Theme.opacities.barHover) : ColorUtils.transparentize(Theme.colors.white, 0.045))
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.animations.duration.standard
+                            easing.type: Theme.animations.easing.outExpo
+                        }
+                    }
+
+                    MaterialSymbol {
+                        id: optionIcon
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconName: root.iconFor(option.modelData)
+                        iconSize: 24
+                        color: option.isCurrent ? Theme.colors.textBright : Theme.colors.textPrimary
+                        weight: 500
+                    }
+
+                    Column {
+                        anchors.left: optionIcon.right
+                        anchors.leftMargin: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+
+                        StyledText {
+                            text: root.nameFor(option.modelData)
+                            font.family: Theme.fontFamilies.main
+                            font.pixelSize: Theme.fontPixelSizes.normal
+                            font.weight: Font.DemiBold
+                            horizontalAlignment: Text.AlignLeft
+                            width: parent.width
+                        }
+
+                        StyledText {
+                            text: root.descriptionFor(option.modelData)
+                            font.family: Theme.fontFamilies.main
+                            font.pixelSize: Theme.fontPixelSizes.small
+                            color: Theme.colors.textSecondary
+                            horizontalAlignment: Text.AlignLeft
+                            width: parent.width
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: option.isHovered = true
+                        onExited: option.isHovered = false
+                        onClicked: PowerProfilesService.setPowerProfile(option.modelData)
+                    }
+                }
+            }
         }
     }
 }

@@ -411,7 +411,9 @@ Scope {
         // gaveta. As outras gavetas não fazem isso: só esta abre sem clique.
         Timer {
             interval: Theme.delays.hotCornerClose
-            running: rightGroup.isExpanded && !barPopup.panelHovered && !barHover.hovered && !cornerHover.hovered
+            // Só pra quem abriu por hover: aberto pelo atalho, com o mouse
+            // longe, isto fecharia o menu 400ms depois de aparecer.
+            running: rightGroup.isExpanded && rootSurface.cornerOpenedByHover && !barPopup.panelHovered && !barHover.hovered && !cornerHover.hovered
             onTriggered: if (rightGroup.isExpanded)
                 GlobalStates.expandedBarModule = ""
         }
