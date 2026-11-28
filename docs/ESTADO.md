@@ -1063,3 +1063,52 @@ evento de ponteiro** pra superfície — confirmado por teste diferencial: nem o
 Centro de Controle (código conhecido e funcionante) reagiu ao teleporte. Não há `ydotool`/`wlrctl`
 nesta máquina pra injetar movimento real. A pausa usa o mesmo `isHovered` do `BarModule` que o modo
 rotação já usava; falta o usuário confirmar passando o mouse.
+
+---
+
+## Barra contínua (branch `barra-continua`, 28/11/2026)
+
+Troca só da camada visual: a barra sai das ilhas flutuantes e vira uma faixa única colada no topo e
+nas laterais. Nenhuma feature muda — mesmos módulos, mesma ordem, mesmos cliques, scrolls e popups.
+O `master` continua com as ilhas.
+
+**A referência foi medida, não olhada.** A imagem (`referencia-barra-continua.webp`, 1568x41) é um
+recorte de uma tela de ~1920, fator ~0,82. Do pixel saiu:
+
+| | Referência (convertida) | Implementado |
+|---|---|---|
+| Altura da faixa | ~40 px | 40 (`barHeight`) |
+| Altura do segmento | ~30 px | 30 (`barModuleBaseHeight`, era 36) |
+| Folga vertical | ~5 px de cada lado | 5 |
+| Alfa da faixa | ~0,85 sobre o wallpaper | 0,88 (`opacities.barBackground`) |
+| Fundo do segmento | +4 a +6 de luminância sobre a faixa | +6 medido no resultado |
+| Canto côncavo | cor da faixa descendo ~6 px nas pontas | 12 px de raio (`barCornerRadius`) |
+| Ícones de status | sem fundo de grupo (do x=1200 ao 1545 a diferença é 0,0) | `showSegment: false` |
+
+**Layout B (grupos centrados).** Na referência o bloco central vai de x=376 a 1190 de 1568 — centro
+em 783 contra 784 da tela. No 3440 daqui o bloco ficou em 1349..2089, centro 1719 contra 1720.
+
+**A mudança estrutural.** O `BarModule` era pílula *e* painel: o mesmo retângulo crescia de
+`baseWidth`x36 pra `expandedWidth`x`expandedHeight`. Numa faixa contínua o segmento mora numa `Row`
+e não pode crescer sem empurrar os vizinhos, então o painel saiu de dentro do módulo: o
+`BarPopup` é um só pra barra inteira, lê `expandedContent`/`expandedWidth`/`expandedHeight` do
+módulo ativo e ancora na borda de baixo da faixa, centrado nele. Funciona porque `Component` captura
+o escopo onde foi declarado — o conteúdo continua enxergando o `root` do módulo instanciado lá.
+
+O centro do módulo ativo é calculado com a cadeia explícita (`contentRow.x + grupo.x + módulo.x`) e
+**não** com `mapToItem`: `mapToItem` não é property e não reavaliaria o binding quando um vizinho
+muda de largura e empurra o módulo — o que acontece toda vez que a mídia vira visualizer.
+
+Caiu junto: as gambiarras de `animWidth` do `MprisPlayers` e do `Stocks` (não existe mais animação
+de morph que quebre o vínculo com o `baseWidth`) e o `enableClickToExpand: !isExpanded` dos demais
+módulos — clicar no segmento de novo agora fecha o popup.
+
+**A ilha de cotações ganhou largura estável** (`barStocksEntryWidth`/`barStocksMarqueeWidth`): ela
+está no bloco central, e largura vinda do conteúdo arrastaria o relógio a cada atualização de preço.
+
+**Não verificado**: o realce de hover do segmento. Mesma limitação já registrada no carrossel —
+`hyprctl dispatch movecursor` teleporta o cursor sem gerar evento de ponteiro (confirmado de novo
+por teste diferencial: a luminância do segmento sob o cursor ficou idêntica à de sem cursor). E o
+módulo de mídia com algo tocando: não há `mpv`/`playerctl` nesta máquina pra provocar um player, e
+instalar dispara rebuild do sistema. O visualizer do cava foi visto desenhando na faixa nova durante
+os testes; falta o usuário confirmar a transição e o clique direito com mídia tocando.
