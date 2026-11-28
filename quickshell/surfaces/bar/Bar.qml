@@ -47,7 +47,7 @@ Scope {
 
         readonly property HyprlandMonitor monitor: HyprlandService.getMonitorOfScreen(screen)
         readonly property string maskTarget: GlobalStates.expandedBarModule
-        readonly property Item activeModule: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "tray" ? trayModule : maskTarget === "audio" ? audioModule : maskTarget === "battery" ? batteryModule : null
+        readonly property Item activeModule: maskTarget === "dateTime" ? dateTimeModule : maskTarget === "workspaces" ? workspacesModule : maskTarget === "resources" ? resourcesModule : maskTarget === "mprisPlayers" ? mprisPlayersModule : maskTarget === "weather" ? weatherModule : maskTarget === "stocks" ? stocksModule : maskTarget === "tray" ? trayModule : maskTarget === "audio" ? audioModule : maskTarget === "screen" ? screenModule : maskTarget === "battery" ? batteryModule : null
 
         // Centro do módulo aberto, em coordenadas do contentRow. A cadeia é
         // explícita (grupo + módulo) de propósito: mapToItem não é property e
@@ -244,6 +244,11 @@ Scope {
 
                 Audio {
                     id: audioModule
+                    compactBar: rootSurface.compactBar
+                }
+
+                Screen {
+                    id: screenModule
                     compactBar: rootSurface.compactBar
                 }
 
