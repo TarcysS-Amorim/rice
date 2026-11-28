@@ -73,10 +73,7 @@ Item {
         // Colado na faixa, sem respiro: a gaveta é um prolongamento da barra.
         y: Theme.sizes.barHeight
 
-        // Em cima o painel encosta na barra, então lá não tem canto.
         baseRadius: root.shown ? root.shown.popupRadius : Theme.rounding.large
-        baseTopLeftRadius: 0
-        baseTopRightRadius: 0
 
         color: GlobalSettings.transparentize && !GlobalSettings.isPowerSaverEnabled ? ColorUtils.transparentize(Theme.colors.bgBase, 0.72) : Theme.colors.bgBase
         border.width: GlobalSettings.enableBorders ? 1 : 0
