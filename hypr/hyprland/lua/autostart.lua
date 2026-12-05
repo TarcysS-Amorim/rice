@@ -52,6 +52,15 @@ hl.on("hyprland.start", function()
 
 	hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'bn-adw'")
 
+	-- Servidor VNC do acesso remoto (ver /etc/nixos/remoto.nix). Vive aqui, e
+	-- não num systemd user service, porque precisa do WAYLAND_DISPLAY desta
+	-- sessão — subindo pelo compositor ele já nasce com o ambiente certo.
+	--
+	-- Amarrado ao 127.0.0.1 de propósito: quem chega de fora entra por túnel
+	-- SSH (ssh -L 5900:127.0.0.1:5900), então a 5900 nunca sai da loopback,
+	-- nem pra LAN, nem pra dentro da própria Tailscale.
+	hl.exec_cmd("wayvnc 127.0.0.1 5900")
+
 	-- ---- entra na Fase 6 (inatividade) ----
 	-- hl.exec_cmd("hypridle")
 end)
@@ -59,4 +68,5 @@ end)
 hl.on("hyprland.shutdown", function()
 	hl.exec_cmd("pkill -f wallwatch")
 	hl.exec_cmd("pkill -f inotifywait")
+	hl.exec_cmd("pkill -x wayvnc")
 end)
